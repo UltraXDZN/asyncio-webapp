@@ -1,0 +1,11 @@
+[build]
+  command = "node scripts/build-frontend.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/config.js"
+  [headers.values]
+    Cache-Control = "no-store"
