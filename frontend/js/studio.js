@@ -1,6 +1,18 @@
 (() => {
   const $ = id => document.getElementById(id);
   const stage = document.querySelector('.frame-wrap');
+  // Give the active frame scroll clearance below the centered controls.
+  const dock = stage.querySelector('.playback-overlay');
+  function positionDock() {
+    const frame = $('stage-frame');
+    const doc = frame?.contentDocument;
+    if (!doc?.documentElement) return;
+    doc.documentElement.style.setProperty('--dock-height', `${dock.offsetHeight}px`);
+  }
+  const sizes = new ResizeObserver(positionDock);
+  sizes.observe(dock);
+  stage.addEventListener('load', positionDock, true);
+  new MutationObserver(positionDock).observe(stage, {subtree:true, attributes:true, attributeFilter:['id']});
   const palette = $('palette');
   const query = $('query');
   const matches = $('matches');

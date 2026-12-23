@@ -166,6 +166,16 @@ function describeStep(records) {
 
 function createStepper() {
   const paintFlow = createExecutionFlow();
+  const output = document.createElement('details');
+  output.id = 'step-output';
+  output.dataset.workspaceUi = '';
+  output.open = true;
+  output.hidden = true;
+  // Static markup only. Printed values are assigned via textContent in notify().
+  output.innerHTML = '<summary>Output</summary><pre id="printed-lines" role="log" aria-label="Printed output" tabindex="0"></pre>';
+  const printed = output.querySelector('pre');
+  document.querySelector('#code-output, #sb-output').after(output);
+  output.ontoggle = () => { if (output.open) printed.scrollTop = printed.scrollHeight; };
   let steps = [];
   let cur = 0;
   const undoStack = [];
@@ -204,9 +214,15 @@ function createStepper() {
       const text = count ? `${count} ${label.dataset.unit}${count === 1 ? '' : 's'}` : '';
       if (label.textContent !== text) label.textContent = text;
     }
+    // Keep the console in the code column, outside the recorded simulation nodes.
+    const lines = document.querySelectorAll('#code-output code > span:not(:empty), #sb-out-lines > span');
+    output.hidden = !steps.length || !lines.length;
+    const text = output.hidden ? '' : Array.from(lines, line => line.textContent).join('\n');
+    if (printed.textContent !== text) {
+      printed.textContent = text;
+      if (output.open) printed.scrollTop = printed.scrollHeight;
+    }
     if (window.parent !== window) {
-      // Read the restored nodes, so Back removes prints at the same step.
-      const lines = document.querySelectorAll('#code-output code > span:not(:empty), #sb-out-lines > span');
       window.parent.postMessage(
         {
           source: "asyncio-stepper",
@@ -214,7 +230,6 @@ function createStepper() {
           current: cur,
           total: steps.length,
           note: undoStack[cur - 1]?.note,
-          output: Array.from(lines, line => line.textContent),
         },
         location.origin
       );
