@@ -229,7 +229,7 @@ function createStepper() {
           type: "progress",
           current: cur,
           total: steps.length,
-          note: undoStack[cur - 1]?.note,
+
         },
         location.origin
       );

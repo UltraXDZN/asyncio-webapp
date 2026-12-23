@@ -35,7 +35,7 @@ section:has(#seek[max="0"]) > :not(h1, .trace-start, #network) { display: none; 
 #network svg { display:block; margin:auto; width:min(100%, 520px); }
 #traffic { font-size:.8125rem; color:var(--secondary); margin:8px 0 2px; font-variant-numeric:tabular-nums; }
 #packets { color:var(--accent); fill:currentColor; }
-#current-action { margin: 4px auto 12px; max-width: 62ch; color: var(--text); font-weight: 600; }
+
 #route-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: .8125rem; }
 #route-key[hidden] { display: none; }
 #route-key span { padding: 4px 8px; border: 1px solid var(--secondary); border-radius: 4px; }

@@ -98,10 +98,7 @@
   function save(name, value) {
     try { localStorage.setItem('studio.' + name, value); } catch { /* session only */ }
   }
-  const info = $('step-info');
-  info.open = read('stepInfo') === 'open';
-  new MutationObserver(() => save('stepInfo', info.open ? 'open' : 'closed'))
-    .observe(info, { attributes: true, attributeFilter: ['open'] });
+
   function sidebar(open) {
     hideTip();
     document.body.classList.toggle('collapsed', !open);
