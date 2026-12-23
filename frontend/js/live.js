@@ -203,14 +203,15 @@ function render(manual = false) {
     if (card.lastChild.textContent !== detail) card.lastChild.textContent = detail;
   }
   const log = $('log');
-  while (log.childElementCount > position) log.lastChild.remove();
+  log.firstElementChild?.removeAttribute('aria-current');
+  while (log.childElementCount > position) log.firstElementChild.remove();
   for (const event of prefix.slice(log.childElementCount)) {
     const row = document.createElement('li');
     row.dataset.kind = event.kind;
     row.textContent = `#${event.seq} +${event.elapsed_ms} ms · ${event.task} ${event.kind} — ${event.detail}`;
-    log.append(row);
+    log.prepend(row);
   }
-  log.scrollTop = log.scrollHeight;
+  log.firstElementChild?.setAttribute('aria-current', 'step');
 }
 
 function seek(index, manual = false) {
