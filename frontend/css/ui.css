@@ -127,7 +127,7 @@ body select:is(#destination, #speed, #theme, #size, #sb-preset, [name="scenario"
   select::picker(select):popover-open { animation: rise .15s var(--ease-out); }
   select option { transition: background-color .1s, color .1s; }
   dialog[open], .sb-settings[open] .sb-settings-panel, .sb-error.show,
-  .done-banner.show, .transport:not([hidden]), .sb-help[open] pre { animation: rise .18s var(--ease-out); }
+  .done-banner.show, .transport:not([hidden]) { animation: rise .18s var(--ease-out); }
   dialog[open]::backdrop, .trace-start { animation: reveal .16s ease-out; }
   .highlight, .highlight-inactive { transition: background-color .13s, box-shadow .13s, color .13s; }
 }
