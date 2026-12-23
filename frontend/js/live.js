@@ -157,7 +157,7 @@ function render(manual = false) {
   const busy = Boolean(socket);
   if (embedded) window.parent.postMessage({
     source: 'asyncio-stepper', type: 'progress', current: position,
-    total: events.length, busy, manual: manual === true, note: explainEvent(events[position - 1])
+    total: events.length, busy, manual: manual === true
   }, location.origin);
   $('back').disabled = busy || position === 0;
   $('forward').disabled = busy || position === events.length;

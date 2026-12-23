@@ -48,7 +48,7 @@
     </nav>
     <input id="seek" type="range" min="0" max="0" value="0" aria-label="Event position">
     <figure id="network" data-drawn>
-      <p id="current-action">Choose a scenario and run it to follow each task.</p>
+
       <svg viewBox="0 0 480 156" role="img" aria-label="Python client on the left, local HTTP server on the right. Requests travel right and responses travel left.">
         <defs>
           <linearGradient id="metal" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#979797"/></linearGradient>
@@ -93,6 +93,7 @@
         </g>
         <g fill="currentColor" text-anchor="middle" font-size="14" font-weight="600"><text x="95" y="152">Python client</text><text id="target-label" x="387" y="152">Local server</text></g>
       </svg>
+      <p id="current-action" class="step-caption" role="status" aria-atomic="true"></p>
       <div id="route-key" aria-label="HTTP directions">
         <span class="request-route">Request to server →</span>
         <span class="response-route">← Response to client</span>

@@ -65,12 +65,6 @@
             <span>Animation complete.</span>
             <button class="next-btn" id="btn-done-next">Next example</button>
           </div>
-        <div class="step-panels">
-          <details id="step-info" hidden>
-            <summary><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#square-terminal"/></svg>Step info</summary>
-            <p id="step-note" role="status" aria-atomic="true"></p>
-          </details>
-        </div>
         <div class="transport" role="group" aria-label="Playback">
           <div class="progress-wrap">
             <span class="step-count" id="step-count">Step 0 / –</span>
@@ -297,7 +291,7 @@
           view.progress.current = d.current;
           view.progress.total = d.total;
           view.progress.busy = !!d.busy;
-          view.progress.note = d.note;
+
 
           if (view.frame !== frame) return;
           if (current === "live" && d.manual) stopAutoplay();
@@ -320,11 +314,7 @@
           const { current: c, total: t } = progress;
           const editing = current === "sandbox" && t === 0;
           document.querySelector(".transport").hidden = editing || (live && !t);
-          const info = document.getElementById('step-info');
-          info.hidden = !t;
-          const note = document.getElementById('step-note');
-          const sentence = progress.note || 'Press Step or Play to begin.';
-          if (note.textContent !== sentence) note.textContent = sentence;
+
 
           btnPlay.disabled = btnRestart.disabled = live && !!progress.busy;
           if (editing) stopAutoplay();

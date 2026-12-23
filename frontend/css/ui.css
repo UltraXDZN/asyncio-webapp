@@ -37,6 +37,15 @@
   --shadow: 0 6px 20px #00000010, 0 1px 3px #0000000a;
 }
 ::selection { background: var(--accent); color: var(--canvas); }
+.step-caption {
+  margin:10px auto 6px; padding:10px 14px; width:calc(100% - 24px); max-width:64ch;
+  box-sizing:border-box; border-radius:8px; border-inline-start:3px solid var(--accent);
+  background:var(--surface); color:var(--text); font:650 1rem/1.45 var(--sans);
+  text-align:left; overflow-wrap:anywhere; text-wrap:pretty;
+}
+@media (max-width:600px) {
+  .step-caption { font-size:.9375rem; padding:8px 10px; margin-block:7px; }
+}
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button, select { cursor: pointer; }

@@ -56,7 +56,7 @@ function createExecutionFlow() {
     <div>${sync ? 'Main thread' : 'Event loop'}<span></span></div>
     <div><b></b><span></span></div>
   </figcaption>
-  <p class="flow-story"></p>`;
+  <p class="flow-story step-caption" role="status" aria-atomic="true"></p>`;
   root.prepend(figure);
   const labels = figure.querySelectorAll('figcaption span');
   const story = figure.querySelector('.flow-story');
@@ -143,7 +143,7 @@ function createExecutionFlow() {
     } else if (task && /gives control/.test(note)) direction = 'run';
     else if (/joins the queue|schedules a coroutine|starts the event loop/.test(note)) { direction = 'queue'; focus = 1; }
     else if (resourceVisible) focus = 2;
-    story.textContent = text;
+    if (story.textContent !== text) story.textContent = text;
     labels.forEach((label, i) => label.parentNode.classList.toggle('current', i === focus));
     figure.classList.toggle('stack-open', !sync && !blocked && !!step && !done && !!(task || ready.length));
     const route = { queue:[126,176], run:[176,126], wait:[283,345], return:[345,283] }[direction];
