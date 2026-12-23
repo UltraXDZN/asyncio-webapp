@@ -1,19 +1,14 @@
 {
-  "name": "AsyncIO Animations Template",
-  "short_name": "AsyncIO Template",
-  "description": "A template project for AsyncIO animations",
+  "name": "AsyncIO Studio",
+  "short_name": "AsyncIO Studio",
+  "description": "Learn Python concurrency with interactive examples and a playground.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "icon.png",
-      "sizes": "any",
-      "type": "image/png"
-    },
-    {
-      "src": "icon.svg",
+      "src": "img/mark.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

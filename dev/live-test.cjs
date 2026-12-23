@@ -40,8 +40,8 @@ async function run() {
         if (mode === 'retry') assert.ok(kinds.includes('retry') && kinds.includes('backoff'));
         const state = () => frame.locator('#tasks').innerText();
         const end = await state();
-        await frame.locator('#back').click();
-        await frame.locator('#forward').click();
+        await page.locator('#btn-back').click();
+        await page.locator('#btn-step').click();
         assert.equal(await state(), end);
       }
       assert.equal(sent.length, before + 1, 'Expected exactly one submission including replay');

@@ -3,575 +3,88 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AsyncIO Animations — Interactive Player</title>
+    <title>AsyncIO Studio</title>
     <meta
       name="description"
       content="Interactive web player for Corey Schafer's AsyncIO animation examples: event loop, tasks, threads and processes."
     />
     <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/img/mark.svg" type="image/svg+xml" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#1e1e1e" />
-    <style>
-      @font-face {
-        font-family: "Excalifont";
-        src: url("Excalifont-Regular.woff2") format("woff2");
-        font-display: swap;
-      }
-
-      :root {
-        --bg: #1e1e1e;
-        --bg-panel: #242424;
-        --bg-raised: #2d2d2d;
-        --fg: #ececec;
-        --fg-muted: #9a9a9a;
-        --border: #3a3a3a;
-        --accent: #4682b4;
-        --accent-soft: rgba(70, 130, 180, 0.16);
-        --green: #2e8b57;
-        --radius: 8px;
-        --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas,
-          monospace;
-      }
-
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        height: 100%;
-      }
-
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          sans-serif;
-        background: var(--bg);
-        color: var(--fg);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      :focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-
-      /* ---------- Top bar ---------- */
-      .topbar {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 16px;
-        background: var(--bg-panel);
-        border-bottom: 1px solid var(--border);
-        flex: 0 0 auto;
-      }
-
-      .brand {
-        font-family: "Excalifont", cursive;
-        font-size: 1.35rem;
-        letter-spacing: 0.02em;
-        white-space: nowrap;
-      }
-
-      .brand .loop-dot {
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--accent);
-        margin-right: 8px;
-        animation: pulse 2.4s ease-in-out infinite;
-      }
-
-      @keyframes pulse {
-        0%,
-        100% {
-          opacity: 1;
-          transform: scale(1);
-        }
-        50% {
-          opacity: 0.45;
-          transform: scale(0.8);
-        }
-      }
-
-      .topbar .spacer {
-        flex: 1;
-      }
-
-      .upstream-link {
-        color: var(--fg-muted);
-        font-size: 0.8rem;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-        border-radius: var(--radius);
-        transition: color 0.15s ease, background 0.15s ease;
-      }
-
-      .upstream-link:hover {
-        color: var(--fg);
-        background: var(--bg-raised);
-      }
-
-      /* ---------- Layout ---------- */
-      .layout {
-        flex: 1;
-        display: flex;
-        min-height: 0;
-      }
-
-      /* ---------- Sidebar ---------- */
-      .sidebar {
-        flex: 0 0 290px;
-        background: var(--bg-panel);
-        border-right: 1px solid var(--border);
-        overflow-y: auto;
-        padding: 14px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .sidebar-label {
-        font-family: var(--mono);
-        font-size: 0.68rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        color: var(--fg-muted);
-        padding: 4px 8px 8px;
-      }
-
-      .example-btn {
-        display: flex;
-        gap: 10px;
-        align-items: flex-start;
-        width: 100%;
-        text-align: left;
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: var(--radius);
-        color: var(--fg);
-        padding: 10px;
-        cursor: pointer;
-        font: inherit;
-        transition: background 0.15s ease, border-color 0.15s ease;
-      }
-
-      .example-btn:hover {
-        background: var(--bg-raised);
-      }
-
-      .example-btn.active {
-        background: var(--accent-soft);
-        border-color: var(--accent);
-      }
-
-      .example-num {
-        font-family: var(--mono);
-        font-size: 0.75rem;
-        color: var(--fg-muted);
-        background: var(--bg-raised);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        min-width: 26px;
-        height: 26px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex: 0 0 auto;
-        margin-top: 1px;
-      }
-
-      .example-btn.active .example-num {
-        color: var(--fg);
-        border-color: var(--accent);
-      }
-
-      .example-title {
-        font-size: 0.86rem;
-        line-height: 1.35;
-      }
-
-      .sidebar-footer {
-        margin-top: auto;
-        padding: 12px 8px 4px;
-        font-size: 0.72rem;
-        color: var(--fg-muted);
-        line-height: 1.5;
-      }
-
-      .sidebar-footer a {
-        color: var(--accent);
-        text-decoration: none;
-      }
-
-      .sidebar-footer a:hover {
-        text-decoration: underline;
-      }
-
-      /* ---------- Stage ---------- */
-      .stage {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        min-height: 0;
-      }
-
-      .toolbar {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        padding: 10px 16px;
-        border-bottom: 1px solid var(--border);
-        background: var(--bg);
-      }
-
-      .now-playing {
-        min-width: 0;
-        margin-right: 6px;
-      }
-
-      .now-playing .label {
-        font-family: var(--mono);
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        color: var(--fg-muted);
-      }
-
-      .now-playing h1 {
-        font-size: 0.95rem;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 420px;
-      }
-
-      .toolbar .spacer {
-        flex: 1;
-      }
-
-      .progress-wrap {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .step-count {
-        font-family: var(--mono);
-        font-size: 0.75rem;
-        color: var(--fg-muted);
-        min-width: 86px;
-        text-align: right;
-      }
-
-      .progress-track {
-        width: 140px;
-        height: 6px;
-        border-radius: 3px;
-        background: var(--bg-raised);
-        overflow: hidden;
-      }
-
-      .progress-fill {
-        height: 100%;
-        width: 0%;
-        background: var(--accent);
-        border-radius: 3px;
-        transition: width 0.25s ease;
-      }
-
-      .progress-fill.done {
-        background: var(--green);
-      }
-
-      .controls {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        flex-wrap: wrap;
-      }
-
-      .ctrl-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font: inherit;
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: var(--fg);
-        background: var(--bg-raised);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 8px 14px;
-        cursor: pointer;
-        transition: background 0.15s ease, border-color 0.15s ease,
-          transform 0.1s ease;
-      }
-
-      .ctrl-btn:hover:not(:disabled) {
-        background: #383838;
-        border-color: #555;
-      }
-
-      .ctrl-btn:active:not(:disabled) {
-        transform: scale(0.97);
-      }
-
-      .ctrl-btn:disabled {
-        opacity: 0.4;
-        cursor: default;
-      }
-
-      .ctrl-btn.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #f4f8fb;
-      }
-
-      .ctrl-btn.primary:hover:not(:disabled) {
-        background: #5a94c4;
-        border-color: #5a94c4;
-      }
-
-      .ctrl-btn svg {
-        width: 15px;
-        height: 15px;
-        flex: 0 0 auto;
-      }
-
-      .icon-btn {
-        padding: 8px 10px;
-      }
-
-      .kbd-hint {
-        font-family: var(--mono);
-        font-size: 0.68rem;
-        color: var(--fg-muted);
-        padding: 0 4px;
-        white-space: nowrap;
-      }
-
-      .frame-wrap {
-        flex: 1;
-        min-height: 0;
-        position: relative;
-        background: var(--bg-panel);
-      }
-
-      .frame-wrap iframe {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-        display: block;
-      }
-
-      .done-banner {
-        position: absolute;
-        left: 50%;
-        bottom: 18px;
-        transform: translateX(-50%) translateY(8px);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        background: var(--bg-raised);
-        border: 1px solid var(--green);
-        border-radius: var(--radius);
-        padding: 10px 16px;
-        font-size: 0.85rem;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.25s ease, transform 0.25s ease;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
-      }
-
-      .done-banner.show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-        pointer-events: auto;
-      }
-
-      .done-banner .next-btn {
-        font: inherit;
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #f4f8fb;
-        background: var(--green);
-        border: 0;
-        border-radius: 6px;
-        padding: 6px 12px;
-        cursor: pointer;
-      }
-
-      .done-banner .next-btn:hover {
-        filter: brightness(1.12);
-      }
-
-      /* ---------- Mobile ---------- */
-      @media (max-width: 860px) {
-        .layout {
-          flex-direction: column;
-        }
-
-        .sidebar {
-          flex: 0 0 auto;
-          flex-direction: row;
-          overflow-x: auto;
-          overflow-y: hidden;
-          border-right: 0;
-          border-bottom: 1px solid var(--border);
-          padding: 10px 12px;
-          gap: 8px;
-        }
-
-        .sidebar-label,
-        .sidebar-footer {
-          display: none;
-        }
-
-        .example-btn {
-          flex: 0 0 auto;
-          width: auto;
-          align-items: center;
-          padding: 8px 12px;
-        }
-
-        .example-title {
-          display: none;
-        }
-
-        .example-btn.active .example-title {
-          display: block;
-          max-width: 200px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
-        .now-playing h1 {
-          max-width: 46vw;
-        }
-
-        .progress-track {
-          width: 80px;
-        }
-
-        .kbd-hint {
-          display: none;
-        }
-
-        .upstream-link span {
-          display: none;
-        }
-      }
-
-      @media (max-width: 600px) {
-        .toolbar {
-          gap: 8px;
-          padding: 8px 10px;
-        }
-
-        .ctrl-btn {
-          padding: 8px 10px;
-        }
-
-        .now-playing h1 {
-          max-width: 34vw;
-          font-size: 0.85rem;
-        }
-
-        .progress-track {
-          width: 56px;
-        }
-
-        .step-count {
-          min-width: 64px;
-          font-size: 0.66rem;
-        }
-
-        .done-banner {
-          max-width: 92vw;
-          flex-wrap: wrap;
-          justify-content: center;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          animation-duration: 0.01ms !important;
-          transition-duration: 0.01ms !important;
-        }
-      }
-      .live-mode .progress-wrap, .live-mode .kbd-hint,
-      .live-mode .controls button { display: none; }
-    </style>
+    <meta name="theme-color" content="#000000" />
+    <link rel="stylesheet" href="css/ui.css" />
+    <link rel="stylesheet" href="css/player.css" />
+    <script src="js/appearance.js"></script>
   </head>
   <body>
-    <header class="topbar">
-      <div class="brand"><span class="loop-dot"></span>AsyncIO Animations</div>
-      <div class="spacer"></div>
+    <div class="layout">
+      <nav class="sidebar" id="sidebar" aria-label="Studio navigation">
+        <div class="brand"><img src="img/mark.svg" width="30" height="30" alt=""><span>AsyncIO Studio</span></div>
+        <span class="asb-hl" aria-hidden="true"></span>
+        <button class="example-btn" id="sandbox"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#square-terminal"/></svg><span class="example-title">Playground</span></button>
+        <button class="example-btn" id="live"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#radio"/></svg><span class="example-title">Live Python</span></button>
+        <div class="sidebar-label" id="examples-label"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#book-open"/></svg>Learn</div>
+        <div class="sidebar-footer">
+          <button type="button" id="server-info" title="Server status in Settings" aria-haspopup="dialog">
+            Python server <span class="health">Checking…</span>
+          </button>
       <a
-        class="upstream-link"
-        href="https://github.com/CoreyMSchafer/AsyncIO-Animations"
+        class="upstream-link" aria-label="AsyncIO Studio source on GitHub"
+        href="https://github.com/UltraXDZN/asyncio-webapp"
         target="_blank"
         rel="noopener noreferrer"
       >
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
           <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.04 11.04 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .3.2.66.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
         </svg>
-        <span>CoreyMSchafer/AsyncIO-Animations</span>
+        <span>Source on GitHub</span>
       </a>
-    </header>
-
-    <div class="layout">
-      <nav class="sidebar" aria-label="Examples">
-        <div class="sidebar-label">Examples</div>
-        <!-- example buttons injected by app.js -->
-        <div class="sidebar-footer">
-          Animations by
-          <a href="https://github.com/CoreyMSchafer" target="_blank" rel="noopener noreferrer">Corey Schafer</a>,
-          from his AsyncIO tutorial series. This player adds navigation,
-          playback controls and progress tracking.
+          <span>Made by <a href="https://github.com/UltraXDZN" target="_blank" rel="noopener noreferrer">Juraj Crljenko</a></span>
         </div>
       </nav>
-
+      <div class="asb-tip" aria-hidden="true" hidden></div>
       <main class="stage">
-        <div class="toolbar">
+        <header class="toolbar">
+          <button type="button" class="ctrl-btn" id="toggle-nav" aria-label="Toggle sidebar" title="Toggle sidebar"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#panel-left"/></svg></button>
+          <select id="destination" aria-label="Choose an example or tool"></select>
           <div class="now-playing">
-            <div class="label" id="np-label">Example 1</div>
-            <h1 id="np-title">—</h1>
+            <span class="label" id="np-label"></span>
+            <h1 id="np-title"></h1>
           </div>
-          <div class="spacer"></div>
+          <button class="ctrl-btn" id="commands" title="Search commands (Ctrl+K)" aria-label="Search commands"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#search"/></svg><span>Find a lesson or command</span><kbd>Ctrl K</kbd></button>
+          <button type="button" class="ctrl-btn" id="preferences" aria-label="Settings" title="Settings"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#settings-2"/></svg></button>
+          <a class="ctrl-btn icon-btn" id="btn-standalone" href="example_1.html" target="_blank" rel="noopener noreferrer" title="Open this example standalone" aria-label="Open standalone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
+            </a>
+          <button type="button" class="ctrl-btn" id="fullscreen" aria-label="Full screen" title="Full screen"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#maximize"/></svg></button>
+        </header>
+        <div class="frame-wrap">
+          <iframe id="stage-frame" title="AsyncIO animation"></iframe>
+          <div class="done-banner" id="done-banner" role="status">
+            <span>Animation complete.</span>
+            <button class="next-btn" id="btn-done-next">Next example</button>
+          </div>
+        </div>
+        <details id="step-info" hidden>
+          <summary><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#square-terminal"/></svg>Step info</summary>
+          <p id="step-note" role="status" aria-atomic="true"></p>
+        </details>
+        <div class="transport" role="group" aria-label="Playback">
           <div class="progress-wrap">
             <span class="step-count" id="step-count">Step 0 / –</span>
             <div class="progress-track" role="progressbar" aria-label="Animation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
               <div class="progress-fill" id="progress-fill"></div>
             </div>
           </div>
-          <div class="controls">
+          <div class="controls" role="group" aria-label="Playback controls">
             <button class="ctrl-btn icon-btn" id="btn-prev" title="Previous example" aria-label="Previous example">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
             <button class="ctrl-btn icon-btn" id="btn-back" title="Back one step (Left arrow)" aria-label="Back one step" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4L9 12l10 8V4z"/><path d="M5 5v14"/></svg>
             </button>
-            <button class="ctrl-btn primary icon-btn" id="btn-step" title="Step forward (Right arrow)" aria-label="Step forward">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg>
+            <button class="ctrl-btn primary" id="btn-step" title="Step forward (Right arrow)" aria-label="Step forward">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg><span class="control-label">Step</span>
             </button>
             <button class="ctrl-btn icon-btn" id="btn-play" title="Auto-play (Space)" aria-label="Auto-play" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="play-icon"><path d="M7 4.5v15l13-7.5-13-7.5z"/></svg>
@@ -582,23 +95,41 @@
             <button class="ctrl-btn icon-btn" id="btn-next" title="Next example" aria-label="Next example">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
             </button>
-            <a class="ctrl-btn icon-btn" id="btn-standalone" href="example_1.html" target="_blank" rel="noopener noreferrer" title="Open this example standalone" aria-label="Open standalone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
-            </a>
           </div>
-          <span class="kbd-hint">← back · → step · space play · R restart</span>
+          <select id="speed" aria-label="Playback speed" title="Playback speed">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option><option value="1.5">1.5×</option>
+            <option value="2">2×</option><option value="4">4×</option>
+          </select>
         </div>
 
-        <div class="frame-wrap">
-          <iframe id="stage-frame" src="example_1.html" title="AsyncIO animation"></iframe>
-          <div class="done-banner" id="done-banner">
-            <span>Animation complete.</span>
-            <button class="next-btn" id="btn-done-next">Next example</button>
-          </div>
-        </div>
       </main>
     </div>
 
+    <dialog id="palette" aria-label="Commands">
+      <div class="dialog-head"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#search"/></svg><input type="search" id="query" aria-label="Find lessons and commands" placeholder="Find lessons and commands" autocomplete="off" autofocus>
+        <form method="dialog"><button class="ctrl-btn" aria-label="Close"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#x"/></svg></button></form>
+      </div>
+      <div id="matches"></div>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-heading">
+      <div class="dialog-head"><h2 id="settings-heading">Settings</h2>
+        <form method="dialog"><button class="ctrl-btn" aria-label="Close"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#x"/></svg></button></form>
+      </div>
+      <label>Appearance<select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+      <label>Code size<select id="size"><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option><option value="16">16 px</option><option value="17">17 px</option><option value="18">18 px</option><option value="19">19 px</option><option value="20">20 px</option><option value="21">21 px</option><option value="22">22 px</option></select></label>
+      <h3>Server status</h3>
+      <div class="server-row">Live Python <span class="health" role="status">Checking…</span></div>
+      <div class="server-row" id="server-detail"></div>
+      <div class="server-row">
+        <button type="button" class="ctrl-btn" id="check-server">Check now</button>
+        <button type="button" class="ctrl-btn" id="start-server" hidden disabled>Start server</button>
+      </div>
+      <h3>Playback shortcuts</h3>
+      <dl><dt>Back / Step</dt><dd>Left / Right</dd><dt>Play or pause</dt><dd>Space</dd><dt>Restart</dt><dd>R</dd></dl>
+    </dialog>
+    <script src="config.js" defer></script>
+    <script src="js/studio.js" defer></script>
     <script>
       (() => {
         const EXAMPLES = [
@@ -610,10 +141,14 @@
           { n: 6, title: "Running Threads and Processes" },
           { n: 7, title: "Different Ways to Schedule and Run Tasks" },
         ];
-        const AUTOPLAY_MS = 950;
+        const speed = document.getElementById("speed");
+        const interval = () => (current === "sandbox" ? 210 : current === "live" ? 220 : 350) / Number(speed.value);
 
-        const frame = document.getElementById("stage-frame");
+        let frame = document.getElementById("stage-frame");
+        // Lazily keep the nine possible views attached, including Monaco's models.
+        const views = new Map();
         const sidebar = document.querySelector(".sidebar");
+        const destination = document.getElementById("destination");
         const footer = document.querySelector(".sidebar-footer");
         const npLabel = document.getElementById("np-label");
         const npTitle = document.getElementById("np-title");
@@ -636,27 +171,17 @@
         let playTimer = null;
 
         // ----- Sidebar -----
-        // innerHTML below uses only static literals (numbers/SVG icons);
-        // example titles are inserted via textContent.
-        const sandboxBtn = document.createElement("button");
-        sandboxBtn.className = "example-btn sandbox-btn";
-        sandboxBtn.type = "button";
-        sandboxBtn.innerHTML =
-          '<span class="example-num"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></span>' +
-          '<span class="example-title">Offline sandbox — write your own program</span>';
-        sandboxBtn.addEventListener("click", () => {
-          location.hash = "#/sandbox";
-        });
-        sidebar.insertBefore(sandboxBtn, footer);
-
-        const liveBtn = document.createElement("button");
-        liveBtn.className = "example-btn";
-        liveBtn.type = "button";
-        liveBtn.innerHTML = '<span class="example-num">▶</span><span class="example-title">Live Python — run a scenario</span>';
-        liveBtn.addEventListener("click", () => { location.hash = "#/live"; });
-        sidebar.insertBefore(liveBtn, footer);
-
-        const buttons = new Map([["live", liveBtn], ["sandbox", sandboxBtn]]);
+        const sandboxBtn = document.getElementById("sandbox");
+        const liveBtn = document.getElementById("live");
+        function navigate(n) {
+          location.hash = typeof n === "number" ? `#/example/${n}` : `#/${n}`;
+          load(n);
+        }
+        sandboxBtn.onclick = () => navigate("sandbox");
+        liveBtn.onclick = () => navigate("live");
+        const shortTitles = ["Synchronous code", "Await a coroutine", "Create tasks", "Await order",
+          "Blocking the loop", "Threads and processes", "Scheduling tasks"];
+        const buttons = new Map([["sandbox", sandboxBtn], ["live", liveBtn]]);
         for (const ex of EXAMPLES) {
           const btn = document.createElement("button");
           btn.className = "example-btn";
@@ -664,13 +189,23 @@
           btn.innerHTML =
             '<span class="example-num">' + ex.n + "</span>" +
             '<span class="example-title"></span>';
-          btn.querySelector(".example-title").textContent = ex.title;
+          btn.querySelector(".example-title").textContent = shortTitles[ex.n - 1];
+          btn.dataset.tooltip = ex.title;
           btn.addEventListener("click", () => {
-            location.hash = "#/example/" + ex.n;
+            navigate(ex.n);
           });
           sidebar.insertBefore(btn, footer);
           buttons.set(ex.n, btn);
         }
+
+        for (const [key, button] of buttons) {
+          button.addEventListener("pointerenter", () => prepare(key));
+          button.addEventListener("focus", () => prepare(key));
+          const title = button.querySelector(".example-title").textContent;
+          const label = typeof key === "number" ? `${key}. ${title}` : title;
+          destination.add(new Option(label, key));
+        }
+        destination.addEventListener("change", () => buttons.get(Number(destination.value) || destination.value).click());
 
         // ----- Routing -----
         function parseHash() {
@@ -680,31 +215,61 @@
           return m ? Number(m[1]) : 1;
         }
 
+        const viewUrl = n => typeof n === "number" ? `example_${n}.html` : `${n}.html`;
+        function prepare(n) {
+          if (views.has(n) || !buttons.has(n) || navigator.connection?.saveData) return;
+          const next = document.createElement("iframe");
+          next.hidden = true;
+          next.src = viewUrl(n);
+          views.set(n, { frame: next, progress: { current: 0, total: 0 } });
+          document.querySelector(".frame-wrap").append(next);
+        }
+
         function load(n) {
+          if (current === n && views.has(n)) return;
+          if (views.size) {
+            if (current === "live") frame.contentWindow.dispatchEvent(new Event("studio-hide"));
+            frame.hidden = true;
+            frame.removeAttribute("id");
+          }
+          const cached = views.get(n);
+          if (cached) frame = cached.frame;
+          else if (views.size) frame = document.createElement("iframe");
+          frame.id = "stage-frame";
+          frame.hidden = false;
           current = n;
           const isSandbox = n === "sandbox";
           const live = n === "live";
           document.body.classList.toggle("live-mode", live);
           const ex = EXAMPLES[n - 1];
           stopAutoplay();
-          progress = { current: 0, total: 0 };
+          progress = cached?.progress ?? { current: 0, total: 0 };
+          if (!cached) views.set(n, { frame, progress });
           renderProgress();
-          doneBanner.classList.remove("show");
-          npLabel.textContent = live ? "Live Python" : isSandbox ? "Offline sandbox" : "Example " + ex.n;
-          npTitle.textContent = live ? "Run and replay a scenario" : isSandbox
-            ? "Write your own asyncio program" : ex.title;
-          btnStandalone.href = ex ? "example_" + ex.n + ".html" : n + ".html";
+          npLabel.textContent = live ? "Scenarios" : isSandbox ? "Offline" : "Lesson " + ex.n;
+          npTitle.textContent = live ? "Live Python" : isSandbox ? "Playground" : ex.title;
+          document.title = npTitle.textContent + " · AsyncIO Studio";
+          btnStandalone.href = viewUrl(n);
           frame.title = "AsyncIO — " + npTitle.textContent;
           for (const [num, btn] of buttons) {
             btn.classList.toggle("active", num === n);
             if (num === n) btn.setAttribute("aria-current", "true");
             else btn.removeAttribute("aria-current");
           }
-          // Keep the active chip visible in the mobile horizontal strip.
+          destination.value = String(n);
+          sidebar.dispatchEvent(new Event('selectionchange'));
           buttons.get(n).scrollIntoView({ block: "nearest", inline: "nearest" });
           btnPrev.disabled = isSandbox || n === 1;
           btnNext.disabled = !isSandbox && n === EXAMPLES.length;
-          frame.src = btnStandalone.href;
+          if (!cached) {
+            frame.src = btnStandalone.href;
+            if (!frame.isConnected) document.querySelector(".frame-wrap").prepend(frame);
+          }
+          if (ex && n < EXAMPLES.length) {
+            const warmNext = () => { if (current === n) prepare(n + 1); };
+            if (cached?.progress.total) warmNext();
+            else frame.addEventListener("load", warmNext, { once: true });
+          }
         }
 
         window.addEventListener("hashchange", () => load(parseHash()));
@@ -712,11 +277,34 @@
         // ----- Progress from the embedded animation -----
         window.addEventListener("message", (e) => {
           const d = e.data;
-          if (current === "live" || !d || d.source !== "asyncio-stepper") return;
-          if (e.source !== frame.contentWindow) return;
-          progress = { current: d.current, total: d.total };
+          if (!d || d.source !== "asyncio-stepper") return;
+          // A lesson may finish loading after the user switches away.
+          const view = Array.from(views.values()).find(v => v.frame.contentWindow === e.source);
+          if (!view) return;
+          if (view.frame === frame && current === "sandbox" && progress.total) {
+            if (d.type === "pause") return stopAutoplay();
+            if (d.type === "toggle") return toggleAutoplay();
+          }
+          if (d.type === "play") {
+            if (view.frame === frame && current === "sandbox" && progress.current < progress.total) startAutoplay();
+            return;
+          }
+          if (d.type !== "progress") return;
+          view.progress.current = d.current;
+          view.progress.total = d.total;
+          view.progress.busy = !!d.busy;
+          view.progress.note = d.note;
+          if (view.frame !== frame) return;
+          if (current === "live" && d.manual) stopAutoplay();
           renderProgress();
-          if (progress.total > 0 && progress.current >= progress.total) {
+        });
+
+        function renderProgress() {
+          const live = current === "live";
+          if (live) {
+            doneBanner.classList.remove("show");
+            if (progress.busy || progress.current === progress.total) stopAutoplay();
+          } else if (progress.total > 0 && progress.current >= progress.total) {
             stopAutoplay();
             doneBanner.classList.add("show");
             btnDoneNext.style.display =
@@ -724,32 +312,32 @@
           } else {
             doneBanner.classList.remove("show");
           }
-        });
-
-        frame.addEventListener("load", () => {
-          // Progress is (re)set by load() before src changes; the embedded
-          // stepper reports its total via postMessage on DOMContentLoaded.
-          // Do not reset here — load fires after that message.
-          doneBanner.classList.remove("show");
-        });
-
-        function renderProgress() {
           const { current: c, total: t } = progress;
+          const editing = current === "sandbox" && t === 0;
+          document.querySelector(".transport").hidden = editing || (live && !t);
+          const info = document.getElementById('step-info');
+          info.hidden = !t;
+          const note = document.getElementById('step-note');
+          const sentence = progress.note || 'Press Step or Play to begin.';
+          if (note.textContent !== sentence) note.textContent = sentence;
+          btnPlay.disabled = btnRestart.disabled = live && !!progress.busy;
+          if (editing) stopAutoplay();
           stepCount.textContent =
             "Step " + c + " / " + (t > 0 ? t : "–");
           const pct = t > 0 ? Math.round((c / t) * 100) : 0;
-          progressFill.style.width = pct + "%";
+          progressFill.style.transform = `scaleX(${pct / 100})`;
           progressFill.classList.toggle("done", t > 0 && c >= t);
           progressTrack.setAttribute("aria-valuenow", String(pct));
-          btnStep.disabled = t > 0 && c >= t;
-          btnBack.disabled = c === 0;
+          btnStep.disabled = (t > 0 && c >= t) || (live && !!progress.busy);
+          btnBack.disabled = c === 0 || (live && !!progress.busy);
         }
 
         // ----- Controls -----
         function step() {
+          if (current === "live") return frame.contentWindow.tracePlayback?.('next');
           if (progress.total > 0 && progress.current >= progress.total) return;
           try {
-            frame.contentWindow.document.dispatchEvent(
+            frame.contentDocument.body.dispatchEvent(
               new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
             );
           } catch (_) {
@@ -758,8 +346,9 @@
         }
 
         function back() {
+          if (current === "live") return frame.contentWindow.tracePlayback?.('back');
           try {
-            frame.contentWindow.document.dispatchEvent(
+            frame.contentDocument.body.dispatchEvent(
               new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })
             );
           } catch (_) {
@@ -768,12 +357,15 @@
         }
 
         function startAutoplay() {
+          if (current === "live" && (progress.busy || !progress.total)) return;
           if (playTimer) return;
           if (progress.total > 0 && progress.current >= progress.total) {
             restart();
+          } else if (current !== "sandbox" && progress.total) {
+            step();
           }
-          playTimer = setInterval(step, AUTOPLAY_MS);
-          btnPlay.title = "Pause (Space)";
+          playTimer = setInterval(step, interval());
+          btnPlay.dataset.tooltip = "Pause (Space)";
           btnPlay.setAttribute("aria-label", "Pause");
           playIcon.innerHTML = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
           btnPlay.setAttribute("aria-pressed", "true");
@@ -784,7 +376,7 @@
             clearInterval(playTimer);
             playTimer = null;
           }
-          btnPlay.title = "Auto-play (Space)";
+          btnPlay.dataset.tooltip = "Auto-play (Space)";
           btnPlay.setAttribute("aria-label", "Auto-play");
           playIcon.innerHTML = '<path d="M7 4.5v15l13-7.5-13-7.5z"/>';
           btnPlay.setAttribute("aria-pressed", "false");
@@ -796,43 +388,52 @@
 
         function restart() {
           stopAutoplay();
+          if (current === "live") return frame.contentWindow.tracePlayback?.('reset');
           doneBanner.classList.remove("show");
           try {
-            frame.contentWindow.location.reload();
+            if (current === "sandbox") {
+              frame.contentDocument.getElementById("sb-edit").click();
+              frame.contentDocument.getElementById("sb-run").click();
+            } else frame.contentWindow.location.reload();
           } catch (_) {
-            frame.src = "example_" + current + ".html";
+            frame.src = btnStandalone.href;
           }
         }
 
-        btnStep.addEventListener("click", step);
-        btnBack.addEventListener("click", back);
+        speed.addEventListener("change", () => {
+          if (!playTimer) return;
+          clearInterval(playTimer);
+          playTimer = setInterval(step, interval());
+        });
+        btnStep.addEventListener("click", () => { stopAutoplay(); step(); });
+        btnBack.addEventListener("click", () => { stopAutoplay(); back(); });
         btnPlay.addEventListener("click", toggleAutoplay);
         btnRestart.addEventListener("click", restart);
         btnPrev.addEventListener("click", () => {
           if (current !== "sandbox" && current > 1)
-            location.hash = "#/example/" + (current - 1);
+            navigate(current - 1);
         });
-        btnNext.addEventListener("click", () => {
-          if (current === "sandbox") location.hash = "#/example/1";
-          else if (current < EXAMPLES.length)
-            location.hash = "#/example/" + (current + 1);
-        });
-        btnDoneNext.addEventListener("click", () => {
-          if (current === "sandbox") location.hash = "#/example/1";
-          else if (current < EXAMPLES.length)
-            location.hash = "#/example/" + (current + 1);
-        });
+        function nextLesson() {
+          if (current === "sandbox") navigate(1);
+          else if (current < EXAMPLES.length) navigate(current + 1);
+        }
+        btnNext.addEventListener("click", nextLesson);
+        btnDoneNext.addEventListener("click", nextLesson);
 
         // Shell-level shortcuts (when focus is outside the iframe).
         document.addEventListener("keydown", (e) => {
-          if (current === "live" || e.target.closest("input, textarea")) return;
+          if (document.querySelector("dialog[open]") || (current === "live" && (progress.busy || !progress.total)) || (current === "sandbox" && !progress.total)) return;
+          if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, textarea, select, summary")) return;
           if (e.key === "ArrowRight") {
             e.preventDefault();
+            stopAutoplay();
             step();
           } else if (e.key === "ArrowLeft") {
             e.preventDefault();
+            stopAutoplay();
             back();
           } else if (e.key === " " || e.code === "Space") {
+            if (e.target.closest("button, a")) return;
             e.preventDefault();
             toggleAutoplay();
           } else if (e.key === "r" || e.key === "R") {

@@ -44,12 +44,14 @@ right-arrow key. This project turns them into a single webapp:
 ## Run
 
 ```bash
+npm ci               # install Monaco and build tools
 npm start            # http://localhost:8090
 PORT=3000 npm start  # custom port
 ```
 
-No install step — there are no dependencies. Any static file server also works,
-e.g. `python3 -m http.server 8090`.
+`npm start` builds Monaco locally. For another static server, run `npm run build:editor` first and serve only `frontend/`. In the sandbox use Ctrl+Space for suggestions and Tab for snippet fields.
+
+For Live Python, install `python -m pip install -r backend/requirements.txt` in the same environment used to run `npm start`. Open **Settings → Server status → Start server** on localhost. This starts the loopback API on port 8000 and stops it when the Node server exits. An already-running API is left alone. Static deployments cannot launch Python.
 
 ## Controls
 

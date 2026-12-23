@@ -11,7 +11,8 @@ Use Python 3.11+ in a virtual environment and Node 22. In separate shells:
 ```
 
 ```sh
-node server.mjs
+npm ci
+npm start
 ```
 
 Open `http://localhost:8090/#/live`. The source `frontend/config.js` sets `window.ASYNCIO_API_URL` to `http://localhost:8000` only on loopback hostnames and leaves it empty elsewhere. The API defaults to `ALLOWED_ORIGINS=http://localhost:8090,http://127.0.0.1:8090`. Check `curl -f http://localhost:8000/health` and run a live scenario. The offline sandbox at `#/sandbox` also works with the API stopped.

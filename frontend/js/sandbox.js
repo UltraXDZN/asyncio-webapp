@@ -162,6 +162,7 @@ async def main():
 asyncio.run(main())`,
   };
 
+  const source = document.getElementById("sb-source");
   const editor = document.getElementById("sb-editor");
   const runBtn = document.getElementById("sb-run");
   const editBtn = document.getElementById("sb-edit");
@@ -177,7 +178,7 @@ asyncio.run(main())`,
 
   let playbackMode = false;
   let ioCounter = 0;
-  const cardRegistry = new Map();
+
 
   // ------------------------------------------------------------------
   // Stepper: shared undoable stepper from js/shared.js (same postMessage
@@ -185,9 +186,41 @@ asyncio.run(main())`,
   // run via reset(), and Back inverts recorded DOM mutations.
   // ------------------------------------------------------------------
   const stepper = createStepper();
+  const localPlay = document.getElementById('sb-local-play');
+  let localTimer;
+  function pauseLocal() {
+    clearInterval(localTimer);
+    localTimer = null;
+    localPlay.textContent = stepper.finished ? 'Replay' : 'Play';
+  }
+  function playLocal() {
+    if (stepper.finished) return pauseLocal();
+    localPlay.textContent = 'Pause';
+    localTimer = setInterval(() => {
+      stepper.advance();
+      if (stepper.finished) pauseLocal();
+    }, 210);
+  }
+  localPlay.onclick = () => {
+    if (localTimer) pauseLocal();
+    else if (stepper.finished) { exitPlayback(); runBtn.click(); }
+    else playLocal();
+  };
+
+  function pauseForStep() {
+    if (localTimer) pauseLocal();
+    if (window.parent !== window) window.parent.postMessage({ source: 'asyncio-stepper', type: 'pause' }, location.origin);
+  }
 
   document.addEventListener("keydown", (e) => {
     if (!playbackMode) return;
+    if (e.target.closest("button, select, textarea, input, [role=tab], .monaco-editor")) return;
+    if (e.isTrusted && ['ArrowRight', 'ArrowLeft'].includes(e.key)) pauseForStep();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (window.parent === window) localPlay.click();
+      else window.parent.postMessage({ source: 'asyncio-stepper', type: 'toggle' }, location.origin);
+    }
     if (e.key === "ArrowRight") stepper.advance();
     else if (e.key === "ArrowLeft") stepper.back();
   });
@@ -195,6 +228,7 @@ asyncio.run(main())`,
   document.addEventListener("click", (e) => {
     if (!playbackMode || e.button !== 0) return;
     if (e.target.closest("button, select, textarea, a, summary, details, input")) return;
+    pauseForStep();
     stepper.advance();
   });
 
@@ -618,12 +652,11 @@ asyncio.run(main())`,
           body.textContent = a.body;
         }
         setCardStatus(card, a.status);
-        cardRegistry.set(a.id, card);
         addCard(a.col === "loop" ? loopColumn : ioColumn, card);
         break;
       }
       case "card-status": {
-        const card = cardRegistry.get(a.id);
+        const card = document.getElementById(a.id);
         if (!card) break;
         if (a.despin) {
           const sp = card.querySelector(".spinner");
@@ -633,19 +666,19 @@ asyncio.run(main())`,
         break;
       }
       case "card-body": {
-        const card = cardRegistry.get(a.id);
+        const card = document.getElementById(a.id);
         if (!card) break;
         const body = card.querySelector(".card-body");
         if (body) {
           body.classList.add("card-code-block");
           body.textContent = a.body;
+          colorPython(body);
         }
         break;
       }
       case "card-remove": {
-        const card = cardRegistry.get(a.id);
+        const card = document.getElementById(a.id);
         if (!card) break;
-        cardRegistry.delete(a.id);
         removeCard(card.parentElement, card);
         break;
       }
@@ -666,7 +699,7 @@ asyncio.run(main())`,
     for (const col of [loopColumn, ioColumn]) {
       col.querySelectorAll(".card").forEach((c) => c.remove());
     }
-    cardRegistry.clear();
+
     outLines.innerHTML = "";
     codeLines.querySelectorAll(".highlight, .highlight-inactive").forEach((el) => {
       el.classList.remove("highlight", "highlight-inactive");
@@ -682,6 +715,7 @@ asyncio.run(main())`,
       span.textContent = raw.length ? raw : "\u00A0";
       codeLines.appendChild(span);
     });
+    colorPython(codeLines);
   }
 
   // ------------------------------------------------------------------
@@ -689,7 +723,7 @@ asyncio.run(main())`,
   // ------------------------------------------------------------------
   function enterPlayback() {
     playbackMode = true;
-    editor.style.display = "none";
+    source.hidden = true;
     helpBox.style.display = "none";
     errorBox.classList.remove("show");
     runBtn.style.display = "none";
@@ -699,11 +733,13 @@ asyncio.run(main())`,
   }
 
   function exitPlayback() {
+    if (localTimer) pauseLocal();
+    localPlay.hidden = true;
     playbackMode = false;
     stepper.reset([]);
     resetStage();
     playback.classList.remove("show");
-    editor.style.display = "";
+    source.hidden = false;
     helpBox.style.display = "";
     runBtn.style.display = "";
     presetSel.style.display = "";
@@ -728,22 +764,190 @@ asyncio.run(main())`,
     }
     buildCodeView(editor.value);
     resetStage();
-    stepper.reset(actions.map((a) => () => apply(a)));
+    // Clock updates belong to the next visible action, not an idle beat.
+    const steps = [];
+    let clock;
+    for (const action of actions) {
+      if (action.t === 'clock') { clock = action; continue; }
+      const tick = clock;
+      clock = null;
+      steps.push(() => { if (tick) apply(tick); apply(action); });
+    }
+    if (clock) steps.push(() => apply(clock));
     enterPlayback();
+    stepper.reset(steps);
+    stepper.advance();
+    if (window.parent === window) {
+      localPlay.hidden = false;
+      playLocal();
+    } else {
+      window.parent.postMessage({ source: 'asyncio-stepper', type: 'play' }, location.origin);
+    }
   });
 
   editBtn.addEventListener("click", exitPlayback);
 
+  // Every document owns its source and Monaco model; simulations never share state.
+  const settings = document.getElementById("sb-settings");
+  document.addEventListener("click", (event) => {
+    if (!settings.contains(event.target)) settings.open = false;
+  });
+  settings.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      settings.open = false;
+      settings.querySelector("summary").focus();
+      event.stopPropagation();
+    }
+  });
+  const tabList = document.getElementById("sb-tabs");
+  const status = document.getElementById("sb-save-status");
+  const restored = window.SandboxDrafts.read();
+  let blocked = !!restored.blocked;
+  let unsaved = blocked;
+  const makeTab = (name, value) => ({
+    id: "doc-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)),
+    name, source: value,
+  });
+  const initial = makeTab("concurrent.py", PRESETS.concurrent);
+  const state = restored.data || { version: 1, tabs: [initial], activeId: initial.id };
+  let notice = restored.warning || "";
+  const active = () => state.tabs.find((tab) => tab.id === state.activeId);
+  let saveTimer;
+  const save = () => {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    active().source = editor.value;
+    unsaved = blocked || !window.SandboxDrafts.write(state);
+    status.textContent = unsaved ? "Not saved · keep this page open" : (notice || "Saved on this device");
+    status.title = unsaved ? "Browser storage is unavailable or changed in another window. Copy your programs before leaving." : status.textContent;
+  };
+  const renderTabs = () => {
+    tabList.replaceChildren();
+    state.tabs.forEach((tab) => {
+      const item = document.createElement("div");
+      item.className = "sb-tab";
+      item.classList.toggle("active", tab.id === state.activeId);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "tab-" + tab.id;
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-selected", String(tab.id === state.activeId));
+      button.setAttribute("aria-controls", "sb-source");
+      button.tabIndex = tab.id === state.activeId ? 0 : -1;
+      button.textContent = tab.name;
+      button.addEventListener("click", () => select(tab.id));
+      button.addEventListener("keydown", (event) => {
+        const index = state.tabs.indexOf(tab);
+        let next;
+        if (event.key === "ArrowRight") next = (index + 1) % state.tabs.length;
+        if (event.key === "ArrowLeft") next = (index - 1 + state.tabs.length) % state.tabs.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = state.tabs.length - 1;
+        if (next !== undefined) { event.preventDefault(); select(state.tabs[next].id); }
+        if (event.key === "Delete") { event.preventDefault(); close(tab.id); }
+      });
+      const closeButton = document.createElement("button");
+      closeButton.type = "button";
+      closeButton.className = "sb-tab-close";
+      closeButton.textContent = "×";
+      closeButton.setAttribute("aria-label", "Close " + tab.name);
+      closeButton.addEventListener("click", () => close(tab.id));
+      item.append(button, closeButton);
+      tabList.append(item);
+    });
+    source.setAttribute("aria-labelledby", "tab-" + state.activeId);
+  };
+  function select(id, focus = true) {
+    const previous = state.activeId;
+    active().source = editor.value;
+    if (playbackMode) exitPlayback();
+    state.activeId = id;
+    editor.value = active().source;
+    editor.dataset.documentId = id;
+    editor.dispatchEvent(new Event("change"));
+    errorBox.classList.remove("show");
+    if (tabList.childElementCount !== state.tabs.length || !document.getElementById("tab-" + id)) {
+      renderTabs();
+    } else if (previous !== id) {
+      for (const key of [previous, id]) {
+        const button = document.getElementById("tab-" + key);
+        button.parentElement.classList.toggle("active", key === id);
+        button.setAttribute("aria-selected", String(key === id));
+        button.tabIndex = key === id ? 0 : -1;
+      }
+      source.setAttribute("aria-labelledby", "tab-" + id);
+    }
+    save();
+    if (focus) document.getElementById("tab-" + id).focus();
+  }
+  function open(name, value) {
+    if (state.tabs.length >= 50) {
+      status.textContent = "50 programs open. Close a tab to add another.";
+      return;
+    }
+    active().source = editor.value;
+    const tab = makeTab(name, value);
+    state.tabs.push(tab);
+    select(tab.id);
+  }
+  function close(id) {
+    active().source = editor.value;
+    const index = state.tabs.findIndex((tab) => tab.id === id);
+    const tab = state.tabs[index];
+    if (tab.source.trim() && !window.confirm("Close " + tab.name + "? Its saved draft will be removed.")) return;
+    if (playbackMode) exitPlayback();
+    state.tabs.splice(index, 1);
+    editor.dispatchEvent(new CustomEvent("sandbox-dispose-document", { detail: { id } }));
+    if (!state.tabs.length) state.tabs.push(makeTab("untitled.py", ""));
+    if (id === state.activeId) {
+      state.activeId = state.tabs[Math.min(index, state.tabs.length - 1)].id;
+      editor.value = active().source;
+    }
+    select(state.activeId);
+  }
   presetSel.addEventListener("change", () => {
     const key = presetSel.value;
-    if (!key) return;
-    if (playbackMode) exitPlayback();
-    editor.value = PRESETS[key];
-    errorBox.classList.remove("show");
+    if (Object.hasOwn(PRESETS, key)) open(key + ".py", PRESETS[key]);
     presetSel.value = "";
   });
-
-  // Init
-  editor.value = PRESETS.concurrent;
+  document.getElementById("sb-new").addEventListener("click", () => open("untitled.py", ""));
+  editor.addEventListener("input", () => {
+    notice = "";
+    if (blocked) return;
+    if (!saveTimer) status.textContent = "Saving…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 180);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) save(); });
+  window.addEventListener("pagehide", save);
+  window.addEventListener("beforeunload", (event) => {
+    if (saveTimer) save();
+    if (unsaved) { event.preventDefault(); event.returnValue = ""; }
+  });
+  // A second browser window must not silently overwrite this window's drafts.
+  window.addEventListener("storage", (event) => {
+    if (event.key === window.SandboxDrafts.key) {
+      blocked = true;
+      save();
+      status.textContent = "Drafts changed in another window · local saving paused";
+    }
+  });
+  editor.value = active().source;
+  editor.dataset.documentId = state.activeId;
+  // Show real syntax-colored source before the editor bundle is ready.
+  // The textarea underneath stays usable even if Monaco never loads.
+  if (editor.value.length < 16000) {
+    const preview = document.createElement('pre');
+    preview.id = 'sb-initial-code';
+    preview.setAttribute('aria-hidden', 'true');
+    preview.textContent = editor.value;
+    colorPython(preview);
+    source.append(preview);
+    for (const event of ['focus', 'input', 'change', 'scroll']) {
+      editor.addEventListener(event, () => preview.remove(), { once: true });
+    }
+  }
+  renderTabs();
+  status.textContent = notice || "Saved on this device";
   stepper.reset([]);
 });

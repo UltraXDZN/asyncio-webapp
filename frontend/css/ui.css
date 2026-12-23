@@ -1,0 +1,124 @@
+@font-face {
+  font-family: Figtree;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('../fonts/figtree/latin.woff2') format('woff2');
+}
+:root {
+  color-scheme: dark;
+  --canvas: #000000;
+  --panel: #101010;
+  --surface: #202020;
+  --line: #333333;
+  --text: #f5f5f5;
+  --secondary: #adadad;
+  --accent: #ffffff;
+  --primary: var(--accent);
+  --selected: #303030;
+  --glass: rgb(25 25 25 / 89%);
+  accent-color: var(--accent);
+  --shadow: 0 8px 26px #0003, 0 2px 6px #0002;
+  --code-size: 14px;
+  --sans: Figtree, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f4f4f4;
+  --panel: #fff;
+  --surface: #ebebeb;
+  --line: #d6d6d6;
+  --text: #141414;
+  --secondary: #595959;
+  --accent: #000000;
+  --selected: #dedede;
+  --glass: rgb(255 255 255 / 90%);
+  --shadow: 0 6px 20px #00000010, 0 1px 3px #0000000a;
+}
+::selection { background: var(--accent); color: var(--canvas); }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button, select { cursor: pointer; }
+button:enabled:active, .ctrl-btn:active { box-shadow: inset 0 0 0 100px #ffffff24; }
+button:disabled { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}
+/* Keep form values, keyboard handling and touch pickers native. */
+body select:is(#destination, #speed, #theme, #size, #sb-preset, [name="scenario"]) {
+  appearance: none;
+  align-items: center;
+  line-height: 1.35;
+  padding-block: 6px;
+  color: var(--text);
+  font-weight: 500;
+  border: 1px solid color-mix(in srgb, var(--secondary) 45%, var(--panel));
+  border-radius: 10px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23939393' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center / 16px;
+  padding-inline: 12px 34px;
+  text-overflow: ellipsis;
+  box-shadow: inset 0 1px #ffffff0a, 0 1px 3px #0001;
+}
+body select:is(#destination, #speed, #theme, #size, #sb-preset, [name="scenario"]):is(:hover, :focus-visible, :open) {
+  border-color: var(--accent);
+  background-color: var(--selected);
+}
+@supports (appearance: base-select) {
+  body select:is(#destination, #speed, #theme, #size, #sb-preset, [name="scenario"]),
+  select::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  #sb-preset option[value=""] { display: none; }
+  select::picker(select) {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--secondary) 32%, var(--panel));
+    border-radius: 14px;
+    box-shadow: 0 12px 38px #0003, 0 3px 8px #0002;
+    padding: 5px;
+    margin-block: 5px;
+    min-width: max(116px, anchor-size(width));
+    max-width: calc(100vw - 16px);
+    max-height: min(540px, 65dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    font: 500 .875rem/1.35 var(--sans);
+  }
+  select option {
+    padding: 9px 11px;
+    border-radius: 9px;
+    min-height: 36px;
+    gap: 12px;
+    white-space: normal;
+    cursor: pointer;
+    color: var(--text);
+  }
+  select option:checked { color: var(--accent); background: var(--selected); }
+  select option:is(:hover, :focus-visible) { background: var(--surface); outline-offset: -2px; }
+  select option::checkmark { order: 1; margin-inline-start: auto; color: var(--accent); }
+  @media (pointer: coarse) { select option { min-height: 44px; } }
+}
+@media (forced-colors: active) {
+  body select:is(#destination, #speed, #theme, #size, #sb-preset, [name="scenario"]) { appearance: auto; background: Canvas; }
+}
+
+@keyframes rise { from { opacity: 0; translate: 0 5px; } }
+@keyframes reveal { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out: cubic-bezier(.2,.8,.2,1); }
+  body :is(button, a, select, summary, .sb-tab, .status, input:not([type="range"])):not(.monaco-editor *) {
+    transition: color .14s, background-color .14s, border-color .14s, box-shadow .14s, scale .14s var(--ease-out);
+  }
+  button:enabled:active:not(.monaco-editor *) { scale: .97; }
+  select::picker(select):popover-open { animation: rise .15s var(--ease-out); }
+  select option { transition: background-color .1s, color .1s; }
+  dialog[open], .sb-settings[open] .sb-settings-panel, .sb-error.show,
+  .done-banner.show, .transport:not([hidden]), .sb-help[open] pre { animation: rise .18s var(--ease-out); }
+  dialog[open]::backdrop, .trace-start { animation: reveal .16s ease-out; }
+  .highlight, .highlight-inactive { transition: background-color .13s, box-shadow .13s, color .13s; }
+}
