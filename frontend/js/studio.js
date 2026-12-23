@@ -1,6 +1,29 @@
 (() => {
   const $ = id => document.getElementById(id);
   const stage = document.querySelector('.frame-wrap');
+  // Follow the active iframe's resizable code column without shrinking the frame.
+  const dock = stage.querySelector('.playback-overlay');
+  function positionDock() {
+    const frame = $('stage-frame');
+    const doc = frame?.contentDocument;
+    if (!doc?.documentElement) return;
+    const code = doc.getElementById('code-column');
+    const left = frame.clientWidth > 820 && code ? code.getBoundingClientRect().right + 9 : 0;
+    dock.style.setProperty('--dock-left', `${left}px`);
+    doc.documentElement.style.setProperty('--dock-height', `${dock.offsetHeight}px`);
+  }
+  const sizes = new ResizeObserver(positionDock);
+  function followFrame() {
+    sizes.disconnect();
+    sizes.observe(stage);
+    sizes.observe(dock);
+    const code = $('stage-frame')?.contentDocument?.getElementById('code-column');
+    if (code) sizes.observe(code);
+    positionDock();
+  }
+  stage.addEventListener('load', followFrame, true);
+  new MutationObserver(followFrame).observe(stage, {subtree:true, attributes:true, attributeFilter:['id']});
+  followFrame();
   const palette = $('palette');
   const query = $('query');
   const matches = $('matches');

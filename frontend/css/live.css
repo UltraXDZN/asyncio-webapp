@@ -18,6 +18,7 @@ button:disabled, input:disabled, select:disabled { color: var(--secondary); bord
 #cancel { background: var(--surface); color: var(--text); border: 1px solid var(--secondary); }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .embedded nav button { display:none; }
+.embedded main { padding-bottom:calc(10px + var(--dock-height, 0px)); }
 .embedded nav { color:var(--secondary); font-size:.8125rem; }
 .embedded #seek { min-height:24px; padding:0; }
 output { margin-left: auto; font-variant-numeric: tabular-nums; }
