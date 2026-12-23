@@ -39,7 +39,7 @@
 ::selection { background: var(--accent); color: var(--canvas); }
 .step-caption {
   margin:10px auto 6px; padding:10px 14px; width:calc(100% - 24px); max-width:64ch;
-  box-sizing:border-box; border-radius:8px; border-inline-start:3px solid var(--accent);
+  box-sizing:border-box; border-radius:8px; border:1px solid var(--line);
   background:var(--surface); color:var(--text); font:650 1rem/1.45 var(--sans);
   text-align:left; overflow-wrap:anywhere; text-wrap:pretty;
 }
