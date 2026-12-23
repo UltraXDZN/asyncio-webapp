@@ -1,4 +1,4 @@
-import { cpSync, lstatSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +21,7 @@ function publicAsset(path) {
 }
 
 publicAsset(source);
+if (existsSync(join(source, "js/sandbox-editor.js"))) await import("./build-editor.mjs");
 for (const page of ["index.html", "sandbox.html", "live.html"]) {
   const path = join(source, page);
   publicAsset(path);

@@ -48,6 +48,8 @@ __pycache__/
 build/
 develop-eggs/
 dist/
+node_modules/
+/frontend/generated/
 downloads/
 eggs/
 .eggs/

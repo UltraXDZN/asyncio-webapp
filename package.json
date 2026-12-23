@@ -5,7 +5,14 @@
   "description": "Interactive web player for Corey Schafer's AsyncIO animation examples",
   "type": "module",
   "scripts": {
+    "build:editor": "node scripts/build-editor.mjs",
+    "prestart": "npm run build:editor",
+    "predev": "npm run build:editor",
     "start": "node server.mjs",
     "dev": "node server.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "monaco-editor": "0.58.0"
   }
 }
