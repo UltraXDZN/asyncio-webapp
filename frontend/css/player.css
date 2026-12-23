@@ -144,20 +144,22 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 iframe:focus { background: var(--canvas); outline: 2px solid var(--accent); outline-offset: -3px; }
 
 /* A disclosure outside the animated frame stays in place across views. */
-#step-info { flex:none; width:min(780px, calc(100% - 24px)); margin:0 auto; }
-#step-info summary { display:flex; align-items:center; gap:8px; width:fit-content; padding:6px 12px; min-height:34px; cursor:pointer; color:var(--secondary); font-weight:600; font-size:.8125rem; border-radius:12px; }
-#step-info summary::-webkit-details-marker { display:none; }
-#step-info summary::after { content:''; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:-3px 4px 0 2px; }
-#step-info[open] summary::after { transform:rotate(225deg); margin-top:3px; }
-#step-info[open], #step-info summary:hover { background:var(--studio-chrome); border-radius:14px; }
-#step-info summary:hover, #step-info[open] summary { color:var(--text); }
+.step-panels { display:flex; align-items:start; gap:6px; flex:none; width:min(780px, calc(100% - 24px)); margin:0 auto; }
+.step-panels details[open] { flex:1; min-width:0; }
+.step-panels summary { display:flex; align-items:center; gap:8px; width:fit-content; padding:6px 12px; min-height:34px; cursor:pointer; color:var(--secondary); font-weight:600; font-size:.8125rem; border-radius:12px; }
+.step-panels summary::-webkit-details-marker { display:none; }
+.step-panels summary::after { content:''; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:-3px 4px 0 2px; }
+.step-panels [open] summary::after { transform:rotate(225deg); margin-top:3px; }
+.step-panels [open], .step-panels summary:hover { background:var(--studio-chrome); border-radius:14px; }
+.step-panels summary:hover, .step-panels [open] summary { color:var(--text); }
+#printed-lines { margin:0; padding:0 12px 8px; font: .8125rem/1.5 ui-monospace, monospace; max-height:min(7em, 16vh); overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 #step-note { padding:0 12px 10px; margin:0; line-height:1.45; overflow-wrap:anywhere; max-height:5em; overflow:auto; }
 @media (min-width:701px) {
-  #step-info { width:min(780px, calc(100% - 40px)); }
+  .step-panels { width:min(780px, calc(100% - 40px)); }
   #step-info[open] summary { float:left; min-height:46px; }
   #step-note { padding:13px 14px; }
 }
-@media (pointer:coarse) { #step-info summary { min-height:44px; } }
+@media (pointer:coarse) { .step-panels summary { min-height:44px; } }
 /* Playback dock: progress, transport and speed are three distinct groups. */
 .transport {
   display: grid;

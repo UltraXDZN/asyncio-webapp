@@ -205,6 +205,8 @@ function createStepper() {
       if (label.textContent !== text) label.textContent = text;
     }
     if (window.parent !== window) {
+      // Read the restored nodes, so Back removes prints at the same step.
+      const lines = document.querySelectorAll('#code-output code > span:not(:empty), #sb-out-lines > span');
       window.parent.postMessage(
         {
           source: "asyncio-stepper",
@@ -212,6 +214,7 @@ function createStepper() {
           current: cur,
           total: steps.length,
           note: undoStack[cur - 1]?.note,
+          output: Array.from(lines, line => line.textContent),
         },
         location.origin
       );
