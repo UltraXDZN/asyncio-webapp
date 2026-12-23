@@ -17,6 +17,7 @@
 #printed-lines { margin:0; padding:0; max-height:min(11em,22dvh); overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:.8125rem/1.45 var(--mono); }
 @media (min-width:821px) {
   /* The dock floats above the panels. Only the scroll range needs clearance. */
+  #code-column:has(#step-output:not([hidden])) { padding-bottom:var(--dock-height, 16px); overflow:auto; }
   .container:has(.execution-flow:not([hidden])) > :is(#loop-column, #io-column) {
     align-self:stretch;
     scroll-padding-bottom:var(--dock-height, 0px);

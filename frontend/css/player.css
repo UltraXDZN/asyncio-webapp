@@ -140,10 +140,10 @@ kbd { font: 500 .6875rem var(--mono); background:var(--studio-chrome); border-ra
 @media(max-width:1150px) { #commands span { display:none; } }
 #btn-standalone { margin-inline-start: 2px; }
 .frame-wrap { position: relative; }
-.playback-overlay { position:absolute; inset:auto 0 0 var(--dock-left, 0px); z-index:2; display:flex; flex-direction:column; align-items:center; container-type:inline-size; pointer-events:none; }
+.playback-overlay { position:absolute; inset:auto 0 0; z-index:2; display:flex; flex-direction:column; align-items:center; container-type:inline-size; pointer-events:none; }
 .playback-overlay > * { pointer-events:auto; }
 .playback-overlay .done-banner { position:static; transform:none; margin-bottom:6px; }
-.playback-overlay .step-panels { pointer-events:none; }
+.playback-overlay .step-panels { pointer-events:none; justify-content:center; }
 #step-info { pointer-events:auto; background:var(--studio-chrome); border-radius:14px; }
 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 iframe:focus { background: var(--canvas); outline: 2px solid var(--accent); outline-offset: -3px; }
