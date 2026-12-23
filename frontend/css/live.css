@@ -49,17 +49,16 @@ section:has(#seek[max="0"]) > :not(h1, .trace-start, #network) { display: none; 
 /* Synchronization: real trace state lifts the plates; no idle motion. */
 #network:not([data-scenario=http]):not([data-scenario=semaphore]) svg > path { opacity: .14; }
 #sync-object { color: var(--text); }
-#sync-object .plate-top, #sync-object .task-top { fill: var(--panel); }
-#sync-object .plate-edge, #sync-object .task-edge { fill: var(--secondary); }
-#sync-object .lock-side { fill: var(--secondary); }
-#sync-object .lock-front { fill: var(--panel); }
-#sync-object .lock-shackle { transform: translateY(-9px); }
+#sync-object .task-top { fill: var(--panel); }
+#sync-object .task-edge { fill: var(--secondary); }
+#sync-object .lock-shackle { transform: translateY(-16px) rotate(-17deg); }
 #sync-object .signal-flag { fill: var(--panel); }
 #sync-object .signal-rays { opacity: 0; }
 #network[data-active=true] .sync-top { transform: translateY(-14px); }
 #network[data-active=true] .sync-middle { transform: translateY(-6px); }
 #network[data-active=true] .lock-shackle { transform: translateY(0); }
-#network[data-active=true] .signal-flag, #network[data-ready=true] .sync-middle .plate-top { fill: currentColor; }
+#network[data-active=true] .signal-flag { fill: currentColor; }
+#network[data-ready=true] .sync-middle { filter:brightness(1.4); }
 #network[data-active=true] .signal-rays { opacity: 1; }
 #sync-waiters [data-state=owner] .task-top { fill: currentColor; }
 #sync-waiters [data-state=waiting] .task-top, #sync-waiters [data-state=queued] .task-top { stroke-dasharray: 2 2; }

@@ -111,7 +111,7 @@ function renderSync(prefix, {tasks, owners, waiting, signal}, name) {
       tile = document.createElementNS(svg.namespaceURI, 'g');
       tile.dataset.task = task;
       // Static SVG template only; trace task names are assigned via textContent.
-      tile.innerHTML = '<path class="task-edge" d="M0 0l17-9 17 9v5L17 14 0 5Z"/><path class="task-top" d="M0 0l17-9 17 9-17 9Z"/><text x="17" y="27" text-anchor="middle" stroke="none" font-size="11" fill="currentColor"></text>';
+      tile.innerHTML = '<path class="task-edge" d="M1 0H33V4L19 11Q17 12 15 11L1 4Z"/><path class="task-top" d="M2-1 15-7.5Q17-8.5 19-7.5L32-1Q34 0 32 1L19 7.5Q17 8.5 15 7.5L2 1Q0 0 2-1Z"/><text x="17" y="23" text-anchor="middle" stroke="none" font-size="11" fill="currentColor"></text>';
       tile.querySelector('text').textContent = task;
       root.append(tile);
     }
