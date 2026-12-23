@@ -17,7 +17,7 @@ function createExecutionFlow() {
       <g id="slab" stroke="#555" stroke-width=".8" stroke-linejoin="round">${plate}</g>
     </defs>
     <path d="M89 61H373" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 4"/>
-    <path d="M151 57l7 4-7 4m153-8 7 4-7 4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <path class="flow-arrow" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <g fill="currentColor" opacity=".1"><path d="M6 62l48-24 75 37-48 24Z"/><path d="M180 72l50-25 50 25-50 25Z"/><path d="M346 72l50-25 50 25-50 25Z"/></g>
     <g class="flow-pulses"></g>
     <g transform="translate(-6 0) scale(.71)" stroke="#555" stroke-linejoin="round">
@@ -51,14 +51,22 @@ function createExecutionFlow() {
       </g>
     </g>
   </svg>
-  <figcaption><span>Python</span><span>${sync ? 'Main thread' : 'Event loop'}</span><span></span></figcaption>`;
+  <figcaption>
+    <div>Your code<span></span></div>
+    <div>${sync ? 'Main thread' : 'Event loop'}<span></span></div>
+    <div><b></b><span></span></div>
+  </figcaption>
+  <p class="flow-story"></p>`;
   root.prepend(figure);
   const labels = figure.querySelectorAll('figcaption span');
+  const story = figure.querySelector('.flow-story');
+  const arrow = figure.querySelector('.flow-arrow');
+  const title = card => card.querySelector('h3').textContent;
   const pulses = figure.querySelector('.flow-pulses');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const cards = pane => [...root.querySelectorAll(`#${pane}-column > .card:not([data-ghost])`)];
-  let previous = 0, pending = new Set(), running, resourceState, mockHttp;
-  function pulse(from, to, delay = 0) {
+  let previous = 0, mockHttp;
+  function pulse(from, to) {
     if (reduced.matches) return;
     const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     dot.setAttribute('cy', 61);
@@ -66,20 +74,20 @@ function createExecutionFlow() {
     dot.setAttribute('fill', 'currentColor');
     pulses.append(dot);
     dot.animate([from, to].map(x => ({ transform:`translateX(${x}px)` })), {
-      duration: 280, delay, easing:'ease-in-out'
+      duration: 280, easing:'ease-in-out'
     }).onfinish = () => dot.remove();
   }
-  return (step, total) => {
+  return (step, total, note) => {
     figure.hidden = !total;
     const loop = cards('loop');
     const io = cards('io');
-    const active = new Set(io.filter(card => card.classList.contains('IO-status')));
+    const active = io.filter(card => card.matches('.IO-status'));
+    const complete = io.find(card => card.matches('.complete-status'));
     if (!step && sandbox) mockHttp = document.getElementById('sb-code-lines').textContent.includes('http_get(');
     const resource = sandbox && loop.find(card => /^(Lock|Event|Condition|Semaphore)\(/.test(card.querySelector('h3').textContent));
     const task = loop.find(card => card !== resource && card.classList.contains('running-status'));
     const work = io.map(card => card.textContent).join(' ');
-    const blocked = /blocking/i.test(work) || loop.some(card => card.matches('.running-status') && card.querySelector('h3').textContent.startsWith('time.sleep('));
-    const state = resource ? resource.querySelector('.card-body').textContent : '';
+    const blocked = active.some(card => /blocking/i.test(title(card))) || loop.some(card => card.matches('.running-status') && title(card).startsWith('time.sleep('));
     const name = resource ? resource.querySelector('h3').textContent.split('(')[0] : '';
     let endpoint = 'Timer', device = 'timer';
     if (/GET /.test(work) || (mockHttp && !io.length)) { endpoint = 'Mock server'; device = 'worker'; }
@@ -92,22 +100,62 @@ function createExecutionFlow() {
     } else if (sandbox && !io.length && !blocked) endpoint = 'Local I/O';
     figure.dataset.device = device;
     figure.classList.toggle('engaged', !!resource && resource.matches('.running-status'));
-    figure.classList.toggle('stack-open', !!step && step < total && !!(task || active.size));
-    labels[0].textContent = !step ? 'Python' : step === total ? 'Finished' : blocked && sync ? 'Blocked' : 'Python';
-    labels[1].textContent = sync ? 'Main thread' : blocked ? 'Loop blocked' : loop.length ? `Event loop · ${loop.length}` : 'Event loop';
-    labels[2].textContent = active.size ? `${endpoint} · ${active.size}` : endpoint;
-    if (step <= previous || step === total) pulses.replaceChildren();
-    else {
-      let delay = 0;
-      if (state && state !== resourceState && !io.length && !mockHttp) pulse(230,396);
-      for (const card of active) if (!pending.has(card)) pulse(230, 396, delay++ * 35);
-      for (const card of pending) if (!active.has(card)) pulse(396, 230, delay++ * 35);
-      if (running !== task || step === 1) pulse(task || !running ? 66 : 230, task || !running ? 230 : 66);
-      if (!reduced.matches) figure.querySelector('.flow-cursor').animate([{opacity:0}, {opacity:1}], 180);
+    const done = step === total;
+    const ready = loop.filter(card => card !== resource && card.matches('.ready-status'));
+    const waiting = loop.some(card => card.matches('.suspended-status'));
+    const resourceVisible = resource && endpoint === name;
+    const target = active.at(-1);
+    const waking = complete && title(complete).match(/^Timer: Wakes (.+)/)?.[1];
+    figure.querySelector('figcaption b').textContent = endpoint;
+    labels[0].textContent = !step ? 'Ready' : done ? 'Finished' : blocked ? 'Paused' : task ? title(task) : waiting ? 'Waiting' : 'Running';
+    labels[1].textContent = done || !step ? 'Idle' : blocked ? 'Blocked' : sync ? 'Running' : ready.length ? `${ready.length} ready` : task ? 'Running task' : waiting ? 'Waiting' : note?.includes('starts the event loop') ? 'Starting' : 'Idle';
+    labels[2].textContent = done ? 'Idle' : blocked ? 'Counting down' : resourceVisible ? (resource.matches('.running-status') ? 'Active' : 'Available') : active.length ? `${active.length} in progress` : complete ? 'Done' : 'Idle';
+
+    // Keep the direction visible after the pulse, including on Back and reduced motion.
+    let direction = '', focus = 0;
+    let text = note;
+    if (!step) text = sync ? 'Your code runs one call at a time. A sleep pauses the whole program.' : 'The event loop picks a task to run. When it pauses, another ready task can take a turn.';
+    else if (done) text = 'Finished. There are no more steps to run.';
+    else if (blocked) {
+      text = sync ? 'The timer must finish before the next line can run.' : 'This sleep blocks the event loop. No other task can run until it ends.';
+      focus = 1;
+    } else if (complete) {
+      direction = 'return';
+      focus = 2;
+      text = waking ? `The timer has expired. ${waking} can now rejoin the queue.` : sync ? 'The wait is over. Python can continue.' : `${title(complete)} has finished. The event loop can resume the waiting task.`;
+    } else if (target && (!task || /registers a timer|worker starts|HTTP request starts/.test(note))) {
+      focus = 2;
+      direction = 'wait';
+      const sleeper = title(target).match(/^Timer: Wakes (.+)/)?.[1];
+      const next = ready.length ? `${title(ready[0])} is ready to run.` : 'Other tasks can still run.';
+      text = sleeper ? `${sleeper} waits for its timer. ${next}` : `${title(target)} is in progress. ${next}`;
+    } else if (task && active.length) {
+      focus = 0;
+      direction = 'run';
+      const job = title(target);
+      const sleeper = job.match(/^Timer: Wakes (.+)/)?.[1];
+      const worker = job.match(/^(?:Thread|Process): (.+)/)?.[1];
+      const background = sleeper ? `${sleeper} waits for its timer` : worker ? `${worker} runs in a worker` : `${job} continues`;
+      text = `${title(task)} runs while ${background}.`;
+    } else if (!sync && ready.length && !task) {
+      focus = 1;
+      text = `${title(ready[0])} is ready. The event loop can give it the next turn.`;
+    } else if (task && /gives control/.test(note)) direction = 'run';
+    else if (/joins the queue|schedules a coroutine|starts the event loop/.test(note)) { direction = 'queue'; focus = 1; }
+    else if (resourceVisible) focus = 2;
+    story.textContent = text;
+    labels.forEach((label, i) => label.parentNode.classList.toggle('current', i === focus));
+    figure.classList.toggle('stack-open', !sync && !blocked && !!step && !done && !!(task || ready.length));
+    const route = { queue:[126,176], run:[176,126], wait:[283,345], return:[345,283] }[direction];
+    pulses.replaceChildren();
+    arrow.removeAttribute('d');
+    if (route) {
+      const [from, to] = route;
+      const tail = to + (from < to ? -7 : 7);
+      arrow.setAttribute('d', `M${from} 61H${to}M${tail} 55L${to} 61 ${tail} 67`);
+      if (step > previous && direction !== figure.dataset.direction) pulse(from, to);
     }
+    figure.dataset.direction = direction;
     previous = step;
-    resourceState = state;
-    pending = active;
-    running = task;
   };
 }

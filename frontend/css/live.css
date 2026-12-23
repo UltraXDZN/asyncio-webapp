@@ -34,6 +34,17 @@ section:has(#seek[max="0"]) > :not(h1, .trace-start, #network) { display: none; 
 #network svg { display:block; margin:auto; width:min(100%, 520px); }
 #traffic { font-size:.8125rem; color:var(--secondary); margin:8px 0 2px; font-variant-numeric:tabular-nums; }
 #packets { color:var(--accent); fill:currentColor; }
+#current-action { margin: 4px auto 12px; max-width: 62ch; color: var(--text); font-weight: 600; }
+#route-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: .8125rem; }
+#route-key[hidden] { display: none; }
+#route-key span { padding: 4px 8px; border: 1px solid var(--secondary); border-radius: 4px; }
+#route-key .request-route { border-style: dashed; }
+#traffic-routes > g { opacity: .45; }
+#network[data-direction=request] #traffic-routes .request-route,
+#network[data-direction=response] #traffic-routes .response-route { opacity: 1; stroke-width: 2; }
+#network[data-direction=request] #route-key .request-route,
+#network[data-direction=response] #route-key .response-route { background: var(--text); color: var(--canvas); font-weight: 700; }
+#sync-explanation { margin: 10px auto 4px; max-width: 66ch; text-align: left; font-size: .8125rem; }
 /* Synchronization: real trace state lifts the plates; no idle motion. */
 #network:not([data-scenario=http]):not([data-scenario=semaphore]) svg > path { opacity: .14; }
 #sync-object { color: var(--text); }
