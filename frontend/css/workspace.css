@@ -85,7 +85,7 @@
 .execution-flow:not([data-device=worker]) .flow-worker,
 .execution-flow:not([data-device=lock]) .flow-lock,
 .execution-flow:not([data-device=signal]) .flow-signal { display:none; }
-.execution-flow:not(.engaged) .shackle { transform:translateY(-8px); }
+.execution-flow:not(.engaged) .shackle { transform:translateY(-16px) rotate(-17deg); }
 .execution-flow.engaged .flow-signal { stroke:currentColor; }
 .flow-top, .flow-middle { transition:transform 300ms cubic-bezier(.3,1.4,.5,1); }
 .flow-top { transform:translateY(-20px); }
