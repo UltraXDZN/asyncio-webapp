@@ -22,9 +22,6 @@ function configure() {
     input.parentElement.hidden = hide;
   }
 }
-scenario.onchange = configure;
-configure();
-
 let socket, deadline, timer, config;
 let events = [];
 let position = 0;
@@ -311,4 +308,6 @@ form.onsubmit = e => {
     if (socket === ws) finish('Connection lost. Check the Python service and try again.', true);
   };
 };
+scenario.onchange = configure;
+configure();
 render();
