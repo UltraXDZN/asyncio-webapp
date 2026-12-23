@@ -168,7 +168,26 @@ asyncio.run(main())`,
   const editBtn = document.getElementById("sb-edit");
   const presetSel = document.getElementById("sb-preset");
   const errorBox = document.getElementById("sb-error");
-  const helpBox = document.querySelector(".sb-help");
+  const reference = document.getElementById('sb-reference');
+  const guide = document.getElementById('sb-guide');
+  const search = reference.querySelector('input');
+  function filterGuide() {
+    const term = search.value.trim().toLowerCase();
+    for (const section of guide.children) section.hidden = !section.textContent.toLowerCase().includes(term);
+    reference.querySelector('[role=status]').hidden = !!guide.querySelector('section:not([hidden])');
+    guide.scrollTop = 0;
+  }
+  search.addEventListener('input', filterGuide);
+  document.getElementById('sb-info').onclick = () => {
+    guide.querySelectorAll('pre code').forEach(colorPython);
+    search.value = '';
+    filterGuide();
+    reference.showModal();
+  };
+  reference.querySelector('button').onclick = () => reference.close();
+  reference.addEventListener('click', event => {
+    if (event.target === reference && !reference.matches(':hover')) reference.close();
+  });
   const playback = document.getElementById("sb-playback");
   const codeLines = document.getElementById("sb-code-lines");
   const outLines = document.getElementById("sb-out-lines");
@@ -724,7 +743,6 @@ asyncio.run(main())`,
   function enterPlayback() {
     playbackMode = true;
     source.hidden = true;
-    helpBox.style.display = "none";
     errorBox.classList.remove("show");
     runBtn.style.display = "none";
     presetSel.style.display = "none";
@@ -740,7 +758,6 @@ asyncio.run(main())`,
     resetStage();
     playback.classList.remove("show");
     source.hidden = false;
-    helpBox.style.display = "";
     runBtn.style.display = "";
     presetSel.style.display = "";
     editBtn.style.display = "none";
