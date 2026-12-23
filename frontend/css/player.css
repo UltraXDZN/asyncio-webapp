@@ -99,7 +99,7 @@ a { color: var(--accent); }
 }
 .example-num { display: grid; place-items: center; flex: 0 0 20px; height: 22px; font: 500 .6875rem var(--mono); border-radius: 4px; color: var(--studio-muted); }
 .example-title { min-width: 0; }
-.example-btn:hover, .ctrl-btn:hover:enabled, #btn-standalone:hover { background: var(--studio-raised); color: var(--text); }
+.example-btn:hover, .ctrl-btn:hover:enabled { background: var(--studio-raised); color: var(--text); }
 .example-btn.active { background:transparent; color:var(--text); font-weight:650; }
 .example-btn.active .example-num { color:var(--canvas); background:var(--accent); border-radius:6px; }
 .sidebar-footer { margin-top: auto; padding: 24px 10px 4px; }
@@ -125,7 +125,7 @@ a { color: var(--accent); }
 .toolbar { flex-shrink: 0; min-height: 60px; padding: 10px 16px; gap: 6px; background: var(--studio-chrome); }
 .toolbar .ctrl-btn, .controls .ctrl-btn { border-radius:999px; }
 .toolbar .ctrl-btn { background:var(--studio-raised); color:var(--text); }
-.toolbar .ctrl-btn:hover:enabled, .toolbar #btn-standalone:hover { background:var(--studio-selected); }
+.toolbar .ctrl-btn:hover:enabled { background:var(--studio-selected); }
 .now-playing { display: flex; align-items: center; min-width: 0; gap: 14px; flex: 1; padding-inline: 8px; }
 .label { white-space: nowrap; }
 .label:empty { display: none; }
@@ -138,7 +138,6 @@ h1 { margin: 0; font-size: .875rem; line-height: 1.4; font-weight: 600; letter-s
 #commands { padding-inline: 12px 6px; gap: 10px; margin-inline-end: 4px; font-size:.8125rem; font-weight:500; color:var(--secondary); }
 kbd { font: 500 .6875rem var(--mono); background:var(--studio-chrome); border-radius:999px; padding:5px 8px; }
 @media(max-width:1150px) { #commands span { display:none; } }
-#btn-standalone { margin-inline-start: 2px; }
 .frame-wrap { position: relative; }
 .playback-overlay { position:absolute; inset:auto 0 0; z-index:2; display:flex; flex-direction:column; align-items:center; container-type:inline-size; pointer-events:none; }
 .playback-overlay > * { pointer-events:auto; }
@@ -208,7 +207,6 @@ body :is(.sidebar, .toolbar, .transport, dialog) :is(button, a, select, input) {
 }
 @media (max-width: 700px) {
   .toolbar { padding-inline: 8px; gap: 4px; }
-  #btn-standalone { display: none; }
 }
 @container (max-width: 570px) {
   .transport { width: calc(100% - 24px); grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; padding: 10px 12px 8px; margin: 6px 0 max(12px, env(safe-area-inset-bottom)); }
