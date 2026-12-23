@@ -35,8 +35,7 @@ code { font: var(--code-size, .8125rem)/1.7 var(--mono); }
   border: 1px solid color-mix(in srgb, var(--state, var(--secondary)) 24%, var(--panel));
   border-radius: 11px; overflow: hidden; color: var(--text);
   background: color-mix(in srgb, var(--state, var(--secondary)) 6%, var(--panel));
-  box-shadow: inset 3px 0 var(--state, var(--secondary));
-  transition: background-color .18s, border-color .18s, box-shadow .18s;
+  transition: background-color .18s, border-color .18s;
 }
 .card-body.card-code-block { font: var(--code-size)/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .card-header .status { margin-left:auto; }
@@ -56,8 +55,8 @@ code { font: var(--code-size, .8125rem)/1.7 var(--mono); }
 .complete-status { --state: var(--state-complete); }
 .loop-status { border-bottom-color: var(--state-running); }
 .highlight, .highlight-inactive { padding: 2px 0; margin: -2px 0; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.highlight { background: var(--selected); box-shadow: -3px 0 0 var(--state-running); color: var(--text); }
-.highlight-inactive { background: color-mix(in srgb, var(--surface) 55%, transparent); box-shadow: -2px 0 0 var(--secondary); color: var(--secondary); }
+.highlight { background: var(--selected); color: var(--text); }
+.highlight-inactive { background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--secondary); }
 .separator { flex-shrink: 0; width: 100%; height: 1px; border: 0; background: var(--line); margin: 12px 0; }
 .spinner { width: 12px; height: 12px; flex-shrink: 0; border: 1.5px solid color-mix(in srgb, var(--state, var(--secondary)) 25%, transparent); border-top-color: var(--state, var(--secondary)); border-radius: 50%; animation: workspace-spin 1s linear infinite; }
 .card-entering { animation: workspace-enter .22s ease-out both; }

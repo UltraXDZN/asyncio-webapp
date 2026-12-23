@@ -83,8 +83,7 @@
       #sb-code-lines > span { counter-increment:line; border-radius:5px; }
       #sb-code-lines > span::before { content:counter(line); display:inline-block; box-sizing:content-box; width:3ch; text-align:right; padding:0 1.5ch 0 .5ch; color:var(--secondary); user-select:none; }
       #sb-code-lines > .highlight::before { color:var(--state-running); }
-      #sb-code-lines > .highlight { box-shadow:inset 3px 0 var(--state-running); }
-      #sb-code-lines > .highlight-inactive { background:none; box-shadow:none; color:inherit; }
+      #sb-code-lines > .highlight-inactive { background:none; color:inherit; }
 
       #sb-out-lines > span { color:var(--state-running); }
       @media(max-width:820px) {
