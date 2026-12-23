@@ -48,6 +48,7 @@
     </nav>
     <input id="seek" type="range" min="0" max="0" value="0" aria-label="Event position">
     <figure id="network" data-drawn>
+      <p id="current-action">Choose a scenario and run it to follow each task.</p>
       <svg viewBox="0 0 480 156" role="img" aria-label="Python client on the left, local HTTP server on the right. Requests travel right and responses travel left.">
         <defs>
           <linearGradient id="metal" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#979797"/></linearGradient>
@@ -62,8 +63,10 @@
           </g>
         </defs>
         <g fill="currentColor" opacity=".1"><path d="M15 90l64-32 99 50-64 32Z"/><path d="M318 99l67-34 75 37-67 34Z"/></g>
-        <path d="M140 85H342M140 103H342" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 4"/>
-        <path d="M249 80l8 5-8 5M231 98l-8 5 8 5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <g id="traffic-routes" fill="none" stroke="currentColor">
+          <g class="request-route"><path d="M175 85H327" stroke-dasharray="3 4"/><path d="M319 80l8 5-8 5" stroke-width="2"/></g>
+          <g class="response-route"><path d="M175 103H327"/><path d="M183 98l-8 5 8 5" stroke-width="2"/></g>
+        </g>
         <g id="packets"></g>
         <g stroke="#555" stroke-linejoin="round">
           <path fill="#777" d="M24 89l90 45 58-29v-5L24 84Z"/>
@@ -90,6 +93,11 @@
         </g>
         <g fill="currentColor" text-anchor="middle" font-size="14" font-weight="600"><text x="95" y="152">Python client</text><text id="target-label" x="387" y="152">Local server</text></g>
       </svg>
+      <div id="route-key" aria-label="HTTP directions">
+        <span class="request-route">Request to server →</span>
+        <span class="response-route">← Response to client</span>
+      </div>
+      <p id="sync-explanation" hidden></p>
       <figcaption id="traffic">Waiting for requests</figcaption>
     </figure>
     <div class="trace-start">

@@ -206,7 +206,7 @@ function createStepper() {
     ]);
 
   function notify() {
-    paintFlow(cur, steps.length);
+    paintFlow(cur, steps.length, undoStack[cur - 1]?.note);
     // Derive counts from the restored DOM on Back as well as forward steps.
     for (const label of document.querySelectorAll('.workspace-count')) {
       const pane = label.closest('.column');
