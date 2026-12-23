@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sandbox — AsyncIO Animations</title>
+    <link rel="stylesheet" href="css/modern_normalize.css" />
+    <link rel="stylesheet" href="css/html5bp.css" />
+    <link rel="stylesheet" href="css/main.css" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <style>
+      /* Sandbox-specific layout on top of the shared animation styles */
+      .sb-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        width: 100%;
+        margin-bottom: 12px;
+      }
+
+      .sb-clock {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.8rem;
+        color: #81d4fa;
+        background: #1e1e1e;
+        border: 1px solid #666;
+        border-radius: 6px;
+        padding: 4px 10px;
+        margin-left: auto;
+      }
+
+      .sb-btn {
+        font-family: inherit;
+        font-size: 0.95rem;
+        color: #eee;
+        background: #1e1e1e;
+        border: 1px solid #666;
+        border-radius: 6px;
+        padding: 6px 14px;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .sb-btn:hover {
+        background: #333;
+        border-color: #999;
+      }
+
+      .sb-btn.run {
+        background: steelblue;
+        border-color: steelblue;
+        color: #f4f8fb;
+        font-weight: bold;
+      }
+
+      .sb-btn.run:hover {
+        filter: brightness(1.15);
+      }
+
+      .sb-select {
+        font-family: inherit;
+        font-size: 0.9rem;
+        color: #eee;
+        background: #1e1e1e;
+        border: 1px solid #666;
+        border-radius: 6px;
+        padding: 6px 8px;
+        max-width: 190px;
+      }
+
+      #sb-editor {
+        width: 100%;
+        min-height: 260px;
+        flex: 1;
+        resize: vertical;
+        font-family: "Source Code Pro", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.85rem;
+        line-height: 1.55;
+        color: #eee;
+        background: #1e1e1e;
+        border: 1px solid #666;
+        border-radius: 8px;
+        padding: 15px;
+        tab-size: 4;
+        white-space: pre;
+        overflow: auto;
+      }
+
+      #sb-editor:focus {
+        outline: 2px solid steelblue;
+        outline-offset: 1px;
+      }
+
+      .sb-error {
+        display: none;
+        width: 100%;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #c65f46;
+        background: rgba(198, 95, 70, 0.15);
+        color: #f0b9a8;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      .sb-error.show {
+        display: block;
+      }
+
+      .sb-help {
+        width: 100%;
+        margin-top: 10px;
+        font-size: 0.85rem;
+        color: #bbb;
+      }
+
+      .sb-help summary {
+        cursor: pointer;
+        color: #81d4fa;
+      }
+
+      .sb-help pre {
+        background: #1e1e1e;
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-top: 8px;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.72rem;
+        line-height: 1.6;
+        overflow-x: auto;
+        color: #ddd;
+      }
+
+      #sb-playback {
+        display: none;
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      #sb-playback.show {
+        display: flex;
+      }
+
+      #sb-code {
+        flex: 7.5;
+        overflow: auto;
+      }
+
+      #sb-output {
+        flex: 2.5;
+        overflow: auto;
+      }
+
+      #sb-code code span,
+      #sb-output code span {
+        /* block, not inline-block: white-space:pre suppresses soft wrapping,
+           so DOM-appended spans must stack as blocks (the original example
+           pages rely on literal newlines between their inline spans). */
+        display: block;
+        width: 100%;
+      }
+
+      .sb-hint {
+        width: 100%;
+        margin-top: 8px;
+        font-size: 0.8rem;
+        color: #999;
+        text-align: center;
+      }
+
+      #code-column {
+        max-height: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <section id="code-column" class="column">
+        <h2>Your Code</h2>
+        <hr class="separator" />
+
+        <div class="sb-toolbar">
+          <select class="sb-select" id="sb-preset" aria-label="Load a preset program">
+            <option value="">Load preset…</option>
+            <option value="concurrent">Concurrent tasks</option>
+            <option value="sequential">Sequential awaits</option>
+            <option value="gather">gather()</option>
+            <option value="blocking">Blocking the loop</option>
+            <option value="thread">Thread pool</option>
+            <option value="never-awaited">Never awaited (bug)</option>
+            <option value="http-timeout">HTTP: timeout</option>
+            <option value="http-retry">HTTP: retry + backoff</option>
+            <option value="semaphore">Semaphore (concurrency limit)</option>
+            <option value="lock">Lock (mutual exclusion)</option>
+            <option value="event">Event (signaling)</option>
+            <option value="condition">Condition (wait/notify)</option>
+            <option value="http-server">Simple HTTP server</option>
+          </select>
+          <button class="sb-btn run" id="sb-run">Run</button>
+          <button class="sb-btn" id="sb-edit" style="display: none">Edit</button>
+          <span class="sb-clock" id="sb-clock">t = 0.0s</span>
+        </div>
+
+        <textarea
+          id="sb-editor"
+          spellcheck="false"
+          aria-label="Asyncio sandbox program editor"
+        ></textarea>
+        <div class="sb-error" id="sb-error" role="alert"></div>
+
+        <details class="sb-help">
+          <summary>Supported syntax</summary>
+          <pre>
+result = await fetch_data(2)        # async I/O, suspends main
+task  = asyncio.create_task(fetch_data(2))
+result = await task                 # wait for a task
+results = await asyncio.gather(task1, task2)
+result = await asyncio.to_thread(fetch_data, 2)
+await asyncio.sleep(1)              # timer, loop stays free
+time.sleep(3)                       # BLOCKS the whole loop
+print("text"), print(result), print(f"got {result}")
+x = fetch_data(2)                   # bug: never awaited!
+
+# --- networking ---
+r = await http_get("url", latency=2, timeout=3,
+                   retries=3, backoff=0.5, fail_times=2)
+#   timeout -> TimeoutError; fail_times = first N attempts fail;
+#   retries + exponential backoff; result Response(url)/Error(url)
+
+# --- sync primitives ---
+sem  = asyncio.Semaphore(2)         # limit concurrency
+lock = asyncio.Lock()               # mutual exclusion
+ev   = asyncio.Event()              # signaling
+cond = asyncio.Condition()          # wait / notify
+async with sem:                     # acquire / release
+    r = await http_get("url")
+ev.set();  await ev.wait()
+async with cond:
+    cond.notify();  await cond.wait()
+
+# --- reusable coroutines ---
+async def worker(url):
+    async with sem:
+        return await http_get(url)
+t = asyncio.create_task(worker("a"))
+
+# imports, async def main(): and asyncio.run(main())
+# lines are accepted and ignored. Indent bodies 4 spaces.
+# Simplified: tasks still pending when main() ends run
+# to completion (real asyncio.run cancels them).</pre>
+        </details>
+
+        <div id="sb-playback">
+          <pre id="sb-code" class="main-code-block"><code id="sb-code-lines"></code></pre>
+          <pre id="sb-output" class="main-code-block"><code>Output:
+<span id="sb-out-lines"></span></code></pre>
+          <div class="sb-hint">Click or press → to step forward, ← to go back.</div>
+        </div>
+      </section>
+
+      <section id="loop-column" class="column">
+        <h2>Event Loop</h2>
+        <hr class="separator" />
+      </section>
+
+      <section id="io-column" class="column">
+        <h2>Background I/O</h2>
+        <hr class="separator" />
+      </section>
+    </main>
+
+    <script src="js/sandbox-engine.js"></script>
+    <script src="js/shared.js"></script>
+    <script src="js/sandbox.js"></script>
+  </body>
+</html>

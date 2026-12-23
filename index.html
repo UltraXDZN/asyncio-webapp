@@ -3,181 +3,845 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Asyncio Examples - Corey Schafer</title>
+    <title>AsyncIO Animations — Interactive Player</title>
+    <meta
+      name="description"
+      content="Interactive web player for Corey Schafer's AsyncIO animation examples: event loop, tasks, threads and processes."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#1e1e1e" />
     <style>
+      @font-face {
+        font-family: "Excalifont";
+        src: url("Excalifont-Regular.woff2") format("woff2");
+        font-display: swap;
+      }
+
+      :root {
+        --bg: #1e1e1e;
+        --bg-panel: #242424;
+        --bg-raised: #2d2d2d;
+        --fg: #ececec;
+        --fg-muted: #9a9a9a;
+        --border: #3a3a3a;
+        --accent: #4682b4;
+        --accent-soft: rgba(70, 130, 180, 0.16);
+        --green: #2e8b57;
+        --radius: 8px;
+        --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas,
+          monospace;
+      }
+
       * {
         margin: 0;
         padding: 0;
         box-sizing: border-box;
       }
 
+      html,
+      body {
+        height: 100%;
+      }
+
       body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
           sans-serif;
-        line-height: 1.6;
-        color: #333;
-        background-color: #f8f9fa;
-        padding: 2rem 1rem;
+        background: var(--bg);
+        color: var(--fg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
       }
 
-      .container {
-        max-width: 700px;
-        margin: 0 auto;
-        background: white;
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        padding: 2rem;
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
       }
 
-      .header {
-        text-align: center;
-        margin-bottom: 2rem;
-        padding-bottom: 1.5rem;
-        border-bottom: 1px solid #eee;
+      /* ---------- Top bar ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--border);
+        flex: 0 0 auto;
       }
 
-      .header h1 {
-        font-size: 2rem;
-        font-weight: 600;
-        color: #2c3e50;
-        margin-bottom: 0.5rem;
+      .brand {
+        font-family: "Excalifont", cursive;
+        font-size: 1.35rem;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
       }
 
-      .header p {
-        color: #666;
-        font-size: 1rem;
+      .brand .loop-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        margin-right: 8px;
+        animation: pulse 2.4s ease-in-out infinite;
       }
 
-      .examples {
-        list-style: none;
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.45;
+          transform: scale(0.8);
+        }
       }
 
-      .example {
-        margin-bottom: 0.75rem;
+      .topbar .spacer {
+        flex: 1;
       }
 
-      .example a {
-        display: block;
-        padding: 1rem 1.25rem;
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 4px;
+      .upstream-link {
+        color: var(--fg-muted);
+        font-size: 0.8rem;
         text-decoration: none;
-        color: #333;
-        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: var(--radius);
+        transition: color 0.15s ease, background 0.15s ease;
       }
 
-      .example a:hover {
-        background: #e9ecef;
-        border-color: #5a6c7d;
+      .upstream-link:hover {
+        color: var(--fg);
+        background: var(--bg-raised);
       }
 
-      .example-number {
-        font-weight: 600;
-        color: #5a6c7d;
-        font-size: 0.9rem;
+      /* ---------- Layout ---------- */
+      .layout {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      /* ---------- Sidebar ---------- */
+      .sidebar {
+        flex: 0 0 290px;
+        background: var(--bg-panel);
+        border-right: 1px solid var(--border);
+        overflow-y: auto;
+        padding: 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .sidebar-label {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--fg-muted);
+        padding: 4px 8px 8px;
+      }
+
+      .example-btn {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        color: var(--fg);
+        padding: 10px;
+        cursor: pointer;
+        font: inherit;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .example-btn:hover {
+        background: var(--bg-raised);
+      }
+
+      .example-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+
+      .example-num {
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        color: var(--fg-muted);
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        min-width: 26px;
+        height: 26px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        margin-top: 1px;
+      }
+
+      .example-btn.active .example-num {
+        color: var(--fg);
+        border-color: var(--accent);
       }
 
       .example-title {
-        font-size: 1rem;
-        font-weight: 500;
-        margin-top: 0.25rem;
-        color: #2c3e50;
+        font-size: 0.86rem;
+        line-height: 1.35;
       }
 
-      .back-link {
-        text-align: center;
-        margin-top: 2rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid #eee;
+      .sidebar-footer {
+        margin-top: auto;
+        padding: 12px 8px 4px;
+        font-size: 0.72rem;
+        color: var(--fg-muted);
+        line-height: 1.5;
       }
 
-      .back-link a {
-        color: #5a6c7d;
+      .sidebar-footer a {
+        color: var(--accent);
         text-decoration: none;
-        font-size: 0.9rem;
       }
 
-      .back-link a:hover {
-        color: #2c3e50;
+      .sidebar-footer a:hover {
+        text-decoration: underline;
+      }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .now-playing {
+        min-width: 0;
+        margin-right: 6px;
+      }
+
+      .now-playing .label {
+        font-family: var(--mono);
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--fg-muted);
+      }
+
+      .now-playing h1 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 420px;
+      }
+
+      .toolbar .spacer {
+        flex: 1;
+      }
+
+      .progress-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .step-count {
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        color: var(--fg-muted);
+        min-width: 86px;
+        text-align: right;
+      }
+
+      .progress-track {
+        width: 140px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--bg-raised);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        border-radius: 3px;
+        transition: width 0.25s ease;
+      }
+
+      .progress-fill.done {
+        background: var(--green);
+      }
+
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .ctrl-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--fg);
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease,
+          transform 0.1s ease;
+      }
+
+      .ctrl-btn:hover:not(:disabled) {
+        background: #383838;
+        border-color: #555;
+      }
+
+      .ctrl-btn:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+
+      .ctrl-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .ctrl-btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #f4f8fb;
+      }
+
+      .ctrl-btn.primary:hover:not(:disabled) {
+        background: #5a94c4;
+        border-color: #5a94c4;
+      }
+
+      .ctrl-btn svg {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 auto;
+      }
+
+      .icon-btn {
+        padding: 8px 10px;
+      }
+
+      .kbd-hint {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--fg-muted);
+        padding: 0 4px;
+        white-space: nowrap;
+      }
+
+      .frame-wrap {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        background: var(--bg-panel);
+      }
+
+      .frame-wrap iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+
+      .done-banner {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%) translateY(8px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg-raised);
+        border: 1px solid var(--green);
+        border-radius: var(--radius);
+        padding: 10px 16px;
+        font-size: 0.85rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+      }
+
+      .done-banner.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
+      }
+
+      .done-banner .next-btn {
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #f4f8fb;
+        background: var(--green);
+        border: 0;
+        border-radius: 6px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+
+      .done-banner .next-btn:hover {
+        filter: brightness(1.12);
+      }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 860px) {
+        .layout {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          flex: 0 0 auto;
+          flex-direction: row;
+          overflow-x: auto;
+          overflow-y: hidden;
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+          padding: 10px 12px;
+          gap: 8px;
+        }
+
+        .sidebar-label,
+        .sidebar-footer {
+          display: none;
+        }
+
+        .example-btn {
+          flex: 0 0 auto;
+          width: auto;
+          align-items: center;
+          padding: 8px 12px;
+        }
+
+        .example-title {
+          display: none;
+        }
+
+        .example-btn.active .example-title {
+          display: block;
+          max-width: 200px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .now-playing h1 {
+          max-width: 46vw;
+        }
+
+        .progress-track {
+          width: 80px;
+        }
+
+        .kbd-hint {
+          display: none;
+        }
+
+        .upstream-link span {
+          display: none;
+        }
       }
 
       @media (max-width: 600px) {
-        .container {
-          padding: 1.5rem;
+        .toolbar {
+          gap: 8px;
+          padding: 8px 10px;
         }
 
-        .header h1 {
-          font-size: 1.75rem;
+        .ctrl-btn {
+          padding: 8px 10px;
+        }
+
+        .now-playing h1 {
+          max-width: 34vw;
+          font-size: 0.85rem;
+        }
+
+        .progress-track {
+          width: 56px;
+        }
+
+        .step-count {
+          min-width: 64px;
+          font-size: 0.66rem;
+        }
+
+        .done-banner {
+          max-width: 92vw;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
         }
       }
     </style>
   </head>
   <body>
-    <div class="container">
-      <header class="header">
-        <h1>Asyncio Examples</h1>
-        <p>Python asynchronous programming demonstrations</p>
-      </header>
+    <header class="topbar">
+      <div class="brand"><span class="loop-dot"></span>AsyncIO Animations</div>
+      <div class="spacer"></div>
+      <a
+        class="upstream-link"
+        href="https://github.com/CoreyMSchafer/AsyncIO-Animations"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.04 11.04 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .3.2.66.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+        </svg>
+        <span>CoreyMSchafer/AsyncIO-Animations</span>
+      </a>
+    </header>
 
-      <ul class="examples">
-        <li class="example">
-          <a href="example_1.html">
-            <div class="example-number">Example 1</div>
-            <div class="example-title">
-              Synchronous Version (No AsyncIO or Event Loop)
+    <div class="layout">
+      <nav class="sidebar" aria-label="Examples">
+        <div class="sidebar-label">Examples</div>
+        <!-- example buttons injected by app.js -->
+        <div class="sidebar-footer">
+          Animations by
+          <a href="https://github.com/CoreyMSchafer" target="_blank" rel="noopener noreferrer">Corey Schafer</a>,
+          from his AsyncIO tutorial series. This player adds navigation,
+          playback controls and progress tracking.
+        </div>
+      </nav>
+
+      <main class="stage">
+        <div class="toolbar">
+          <div class="now-playing">
+            <div class="label" id="np-label">Example 1</div>
+            <h1 id="np-title">—</h1>
+          </div>
+          <div class="spacer"></div>
+          <div class="progress-wrap">
+            <span class="step-count" id="step-count">Step 0 / –</span>
+            <div class="progress-track" role="progressbar" aria-label="Animation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
             </div>
-          </a>
-        </li>
+          </div>
+          <div class="controls">
+            <button class="ctrl-btn icon-btn" id="btn-prev" title="Previous example" aria-label="Previous example">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="ctrl-btn icon-btn" id="btn-back" title="Back one step (Left arrow)" aria-label="Back one step" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4L9 12l10 8V4z"/><path d="M5 5v14"/></svg>
+            </button>
+            <button class="ctrl-btn primary icon-btn" id="btn-step" title="Step forward (Right arrow)" aria-label="Step forward">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg>
+            </button>
+            <button class="ctrl-btn icon-btn" id="btn-play" title="Auto-play (Space)" aria-label="Auto-play" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="play-icon"><path d="M7 4.5v15l13-7.5-13-7.5z"/></svg>
+            </button>
+            <button class="ctrl-btn icon-btn" id="btn-restart" title="Restart animation (R)" aria-label="Restart animation">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            </button>
+            <button class="ctrl-btn icon-btn" id="btn-next" title="Next example" aria-label="Next example">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <a class="ctrl-btn icon-btn" id="btn-standalone" href="example_1.html" target="_blank" rel="noopener noreferrer" title="Open this example standalone" aria-label="Open standalone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
+            </a>
+          </div>
+          <span class="kbd-hint">← back · → step · space play · R restart</span>
+        </div>
 
-        <li class="example">
-          <a href="example_2.html">
-            <div class="example-number">Example 2</div>
-            <div class="example-title">
-              Running Await Directly on a Coroutine
-            </div>
-          </a>
-        </li>
-
-        <li class="example">
-          <a href="example_3.html">
-            <div class="example-number">Example 3</div>
-            <div class="example-title">
-              Schedule Tasks with asyncio.create_task
-            </div>
-          </a>
-        </li>
-
-        <li class="example">
-          <a href="example_4.html">
-            <div class="example-number">Example 4</div>
-            <div class="example-title">Awaiting in Different Orders</div>
-          </a>
-        </li>
-
-        <li class="example">
-          <a href="example_5.html">
-            <div class="example-number">Example 5</div>
-            <div class="example-title">Blocking the Event Loop</div>
-          </a>
-        </li>
-
-        <li class="example">
-          <a href="example_6.html">
-            <div class="example-number">Example 6</div>
-            <div class="example-title">Running Threads and Processes</div>
-          </a>
-        </li>
-
-        <li class="example">
-          <a href="example_7.html">
-            <div class="example-number">Example 7</div>
-            <div class="example-title">
-              Different Ways to Schedule and Run Tasks
-            </div>
-          </a>
-        </li>
-      </ul>
+        <div class="frame-wrap">
+          <iframe id="stage-frame" src="example_1.html" title="AsyncIO animation"></iframe>
+          <div class="done-banner" id="done-banner">
+            <span>Animation complete.</span>
+            <button class="next-btn" id="btn-done-next">Next example</button>
+          </div>
+        </div>
+      </main>
     </div>
+
+    <script>
+      (() => {
+        const EXAMPLES = [
+          { n: 1, title: "Synchronous Version (No AsyncIO or Event Loop)" },
+          { n: 2, title: "Running Await Directly on a Coroutine" },
+          { n: 3, title: "Schedule Tasks with asyncio.create_task" },
+          { n: 4, title: "Awaiting in Different Orders" },
+          { n: 5, title: "Blocking the Event Loop" },
+          { n: 6, title: "Running Threads and Processes" },
+          { n: 7, title: "Different Ways to Schedule and Run Tasks" },
+        ];
+        const AUTOPLAY_MS = 950;
+
+        const frame = document.getElementById("stage-frame");
+        const sidebar = document.querySelector(".sidebar");
+        const footer = document.querySelector(".sidebar-footer");
+        const npLabel = document.getElementById("np-label");
+        const npTitle = document.getElementById("np-title");
+        const stepCount = document.getElementById("step-count");
+        const progressFill = document.getElementById("progress-fill");
+        const progressTrack = document.getElementById("progress-track");
+        const btnStep = document.getElementById("btn-step");
+        const btnBack = document.getElementById("btn-back");
+        const btnPlay = document.getElementById("btn-play");
+        const playIcon = document.getElementById("play-icon");
+        const btnRestart = document.getElementById("btn-restart");
+        const btnPrev = document.getElementById("btn-prev");
+        const btnNext = document.getElementById("btn-next");
+        const btnStandalone = document.getElementById("btn-standalone");
+        const doneBanner = document.getElementById("done-banner");
+        const btnDoneNext = document.getElementById("btn-done-next");
+
+        let current = 1;
+        let progress = { current: 0, total: 0 };
+        let playTimer = null;
+
+        // ----- Sidebar -----
+        // innerHTML below uses only static literals (numbers/SVG icons);
+        // example titles are inserted via textContent.
+        const sandboxBtn = document.createElement("button");
+        sandboxBtn.className = "example-btn sandbox-btn";
+        sandboxBtn.type = "button";
+        sandboxBtn.innerHTML =
+          '<span class="example-num"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></span>' +
+          '<span class="example-title">Sandbox — write your own program</span>';
+        sandboxBtn.addEventListener("click", () => {
+          location.hash = "#/sandbox";
+        });
+        sidebar.insertBefore(sandboxBtn, footer);
+
+        const buttons = new Map();
+        for (const ex of EXAMPLES) {
+          const btn = document.createElement("button");
+          btn.className = "example-btn";
+          btn.type = "button";
+          btn.innerHTML =
+            '<span class="example-num">' + ex.n + "</span>" +
+            '<span class="example-title"></span>';
+          btn.querySelector(".example-title").textContent = ex.title;
+          btn.addEventListener("click", () => {
+            location.hash = "#/example/" + ex.n;
+          });
+          sidebar.insertBefore(btn, footer);
+          buttons.set(ex.n, btn);
+        }
+
+        // ----- Routing -----
+        function parseHash() {
+          if (location.hash === "#/sandbox") return "sandbox";
+          const m = location.hash.match(/^#\/example\/([1-7])$/);
+          return m ? Number(m[1]) : 1;
+        }
+
+        function load(n) {
+          current = n;
+          const isSandbox = n === "sandbox";
+          const ex = isSandbox ? null : EXAMPLES[n - 1];
+          stopAutoplay();
+          progress = { current: 0, total: 0 };
+          renderProgress();
+          doneBanner.classList.remove("show");
+          npLabel.textContent = isSandbox ? "Sandbox" : "Example " + ex.n;
+          npTitle.textContent = isSandbox
+            ? "Write your own asyncio program"
+            : ex.title;
+          btnStandalone.href = isSandbox
+            ? "sandbox.html"
+            : "example_" + ex.n + ".html";
+          frame.title = isSandbox
+            ? "AsyncIO sandbox"
+            : "AsyncIO animation — " + ex.title;
+          sandboxBtn.classList.toggle("active", isSandbox);
+          if (isSandbox) sandboxBtn.setAttribute("aria-current", "true");
+          else sandboxBtn.removeAttribute("aria-current");
+          for (const [num, btn] of buttons) {
+            btn.classList.toggle("active", num === n);
+            if (num === n) btn.setAttribute("aria-current", "true");
+            else btn.removeAttribute("aria-current");
+          }
+          // Keep the active chip visible in the mobile horizontal strip.
+          (isSandbox ? sandboxBtn : buttons.get(n)).scrollIntoView({ block: "nearest", inline: "nearest" });
+          btnPrev.disabled = isSandbox || n === 1;
+          btnNext.disabled = !isSandbox && n === EXAMPLES.length;
+          frame.src = isSandbox ? "sandbox.html" : "example_" + ex.n + ".html";
+        }
+
+        window.addEventListener("hashchange", () => load(parseHash()));
+
+        // ----- Progress from the embedded animation -----
+        window.addEventListener("message", (e) => {
+          const d = e.data;
+          if (!d || d.source !== "asyncio-stepper") return;
+          if (e.source !== frame.contentWindow) return;
+          progress = { current: d.current, total: d.total };
+          renderProgress();
+          if (progress.total > 0 && progress.current >= progress.total) {
+            stopAutoplay();
+            doneBanner.classList.add("show");
+            btnDoneNext.style.display =
+              current < EXAMPLES.length ? "" : "none";
+          } else {
+            doneBanner.classList.remove("show");
+          }
+        });
+
+        frame.addEventListener("load", () => {
+          // Progress is (re)set by load() before src changes; the embedded
+          // stepper reports its total via postMessage on DOMContentLoaded.
+          // Do not reset here — load fires after that message.
+          doneBanner.classList.remove("show");
+        });
+
+        function renderProgress() {
+          const { current: c, total: t } = progress;
+          stepCount.textContent =
+            "Step " + c + " / " + (t > 0 ? t : "–");
+          const pct = t > 0 ? Math.round((c / t) * 100) : 0;
+          progressFill.style.width = pct + "%";
+          progressFill.classList.toggle("done", t > 0 && c >= t);
+          progressTrack.setAttribute("aria-valuenow", String(pct));
+          btnStep.disabled = t > 0 && c >= t;
+          btnBack.disabled = c === 0;
+        }
+
+        // ----- Controls -----
+        function step() {
+          if (progress.total > 0 && progress.current >= progress.total) return;
+          try {
+            frame.contentWindow.document.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+            );
+          } catch (_) {
+            /* frame not ready yet */
+          }
+        }
+
+        function back() {
+          try {
+            frame.contentWindow.document.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })
+            );
+          } catch (_) {
+            /* frame not ready yet */
+          }
+        }
+
+        function startAutoplay() {
+          if (playTimer) return;
+          if (progress.total > 0 && progress.current >= progress.total) {
+            restart();
+          }
+          playTimer = setInterval(step, AUTOPLAY_MS);
+          btnPlay.title = "Pause (Space)";
+          btnPlay.setAttribute("aria-label", "Pause");
+          playIcon.innerHTML = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+          btnPlay.setAttribute("aria-pressed", "true");
+        }
+
+        function stopAutoplay() {
+          if (playTimer) {
+            clearInterval(playTimer);
+            playTimer = null;
+          }
+          btnPlay.title = "Auto-play (Space)";
+          btnPlay.setAttribute("aria-label", "Auto-play");
+          playIcon.innerHTML = '<path d="M7 4.5v15l13-7.5-13-7.5z"/>';
+          btnPlay.setAttribute("aria-pressed", "false");
+        }
+
+        function toggleAutoplay() {
+          playTimer ? stopAutoplay() : startAutoplay();
+        }
+
+        function restart() {
+          stopAutoplay();
+          doneBanner.classList.remove("show");
+          try {
+            frame.contentWindow.location.reload();
+          } catch (_) {
+            frame.src = "example_" + current + ".html";
+          }
+        }
+
+        btnStep.addEventListener("click", step);
+        btnBack.addEventListener("click", back);
+        btnPlay.addEventListener("click", toggleAutoplay);
+        btnRestart.addEventListener("click", restart);
+        btnPrev.addEventListener("click", () => {
+          if (current !== "sandbox" && current > 1)
+            location.hash = "#/example/" + (current - 1);
+        });
+        btnNext.addEventListener("click", () => {
+          if (current === "sandbox") location.hash = "#/example/1";
+          else if (current < EXAMPLES.length)
+            location.hash = "#/example/" + (current + 1);
+        });
+        btnDoneNext.addEventListener("click", () => {
+          if (current === "sandbox") location.hash = "#/example/1";
+          else if (current < EXAMPLES.length)
+            location.hash = "#/example/" + (current + 1);
+        });
+
+        // Shell-level shortcuts (when focus is outside the iframe).
+        document.addEventListener("keydown", (e) => {
+          if (e.target.closest("input, textarea")) return;
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            step();
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            back();
+          } else if (e.key === " " || e.code === "Space") {
+            e.preventDefault();
+            toggleAutoplay();
+          } else if (e.key === "r" || e.key === "R") {
+            restart();
+          }
+        });
+
+        // ----- Init -----
+        if (!location.hash) {
+          history.replaceState(null, "", "#/example/1");
+        }
+        load(parseHash());
+      })();
+    </script>
   </body>
 </html>

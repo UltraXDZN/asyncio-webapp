@@ -1,0 +1,11 @@
+{
+  "name": "asyncio-animations-webapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive web player for Corey Schafer's AsyncIO animation examples",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}
