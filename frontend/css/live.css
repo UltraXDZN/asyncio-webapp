@@ -1,0 +1,35 @@
+:root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #1e1e1e; color: #eee; }
+* { box-sizing: border-box; }
+body, h1, h2, fieldset, ol { margin: 0; padding: 0; border: 0; }
+main { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+form, section { min-width: 0; padding: 20px; overflow-wrap: anywhere; }
+form { background: #292929; }
+legend, h1, h2 { font-size: 1.15rem; font-weight: 650; margin-bottom: 12px; }
+h2 { margin-top: 20px; }
+p, label { color: #ccc; font-size: .92rem; }
+a, #resources, output { color: #91d6ff; }
+.fields, #tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+input, select, button { font: inherit; font-size: 16px; border: 1px solid #666; background: #191919; padding: 7px 10px; border-radius: 6px; }
+input, select { width: 100%; margin: 4px 0 0; accent-color: #83caff; }
+button { cursor: pointer; background: #303030; }
+button:hover:not(:disabled) { border-color: #91d6ff; }
+button:disabled, input:disabled, select:disabled { color: #aaa; border-color: #494949; cursor: default; }
+#run, #cancel { width: 100%; margin-top: 18px; font-weight: 650; background: #94d5ff; color: #132836; border: none; }
+#cancel { background: #ffbaaa; }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+output { margin-left: auto; font-variant-numeric: tabular-nums; }
+#tasks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+article { padding: 10px; background: #292929; border-left: 4px solid currentColor; }
+article p { margin: 4px 0 0; }
+ol { max-height: 36vh; overflow: auto; list-style: none; }
+li { padding: 5px 8px; border-top: 1px solid #383838; font: 13px/1.5 ui-monospace, monospace; }
+li:last-child { background: #303c46; }
+[data-kind] { color: #aedbff; }
+[data-kind=queued], [data-kind=waiting], [data-kind=backoff], [data-kind=retry] { color: #ffda92; }
+[data-kind=completed], [data-kind=signal] { color: #89e8b3; }
+[data-kind=failed], [data-kind=timeout], [data-kind=cancelled], #status.error { color: #ffad9a; }
+@media (max-width: 700px) {
+  main { display: block; }
+  form, section { padding: 14px; }
+  #tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

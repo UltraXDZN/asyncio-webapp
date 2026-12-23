@@ -517,6 +517,8 @@
           transition-duration: 0.01ms !important;
         }
       }
+      .live-mode .progress-wrap, .live-mode .kbd-hint,
+      .live-mode .controls button { display: none; }
     </style>
   </head>
   <body>
@@ -641,13 +643,20 @@
         sandboxBtn.type = "button";
         sandboxBtn.innerHTML =
           '<span class="example-num"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></span>' +
-          '<span class="example-title">Sandbox — write your own program</span>';
+          '<span class="example-title">Offline sandbox — write your own program</span>';
         sandboxBtn.addEventListener("click", () => {
           location.hash = "#/sandbox";
         });
         sidebar.insertBefore(sandboxBtn, footer);
 
-        const buttons = new Map();
+        const liveBtn = document.createElement("button");
+        liveBtn.className = "example-btn";
+        liveBtn.type = "button";
+        liveBtn.innerHTML = '<span class="example-num">▶</span><span class="example-title">Live Python — run a scenario</span>';
+        liveBtn.addEventListener("click", () => { location.hash = "#/live"; });
+        sidebar.insertBefore(liveBtn, footer);
+
+        const buttons = new Map([["live", liveBtn], ["sandbox", sandboxBtn]]);
         for (const ex of EXAMPLES) {
           const btn = document.createElement("button");
           btn.className = "example-btn";
@@ -665,6 +674,7 @@
 
         // ----- Routing -----
         function parseHash() {
+          if (location.hash === "#/live") return "live";
           if (location.hash === "#/sandbox") return "sandbox";
           const m = location.hash.match(/^#\/example\/([1-7])$/);
           return m ? Number(m[1]) : 1;
@@ -673,34 +683,28 @@
         function load(n) {
           current = n;
           const isSandbox = n === "sandbox";
-          const ex = isSandbox ? null : EXAMPLES[n - 1];
+          const live = n === "live";
+          document.body.classList.toggle("live-mode", live);
+          const ex = EXAMPLES[n - 1];
           stopAutoplay();
           progress = { current: 0, total: 0 };
           renderProgress();
           doneBanner.classList.remove("show");
-          npLabel.textContent = isSandbox ? "Sandbox" : "Example " + ex.n;
-          npTitle.textContent = isSandbox
-            ? "Write your own asyncio program"
-            : ex.title;
-          btnStandalone.href = isSandbox
-            ? "sandbox.html"
-            : "example_" + ex.n + ".html";
-          frame.title = isSandbox
-            ? "AsyncIO sandbox"
-            : "AsyncIO animation — " + ex.title;
-          sandboxBtn.classList.toggle("active", isSandbox);
-          if (isSandbox) sandboxBtn.setAttribute("aria-current", "true");
-          else sandboxBtn.removeAttribute("aria-current");
+          npLabel.textContent = live ? "Live Python" : isSandbox ? "Offline sandbox" : "Example " + ex.n;
+          npTitle.textContent = live ? "Run and replay a scenario" : isSandbox
+            ? "Write your own asyncio program" : ex.title;
+          btnStandalone.href = ex ? "example_" + ex.n + ".html" : n + ".html";
+          frame.title = "AsyncIO — " + npTitle.textContent;
           for (const [num, btn] of buttons) {
             btn.classList.toggle("active", num === n);
             if (num === n) btn.setAttribute("aria-current", "true");
             else btn.removeAttribute("aria-current");
           }
           // Keep the active chip visible in the mobile horizontal strip.
-          (isSandbox ? sandboxBtn : buttons.get(n)).scrollIntoView({ block: "nearest", inline: "nearest" });
+          buttons.get(n).scrollIntoView({ block: "nearest", inline: "nearest" });
           btnPrev.disabled = isSandbox || n === 1;
           btnNext.disabled = !isSandbox && n === EXAMPLES.length;
-          frame.src = isSandbox ? "sandbox.html" : "example_" + ex.n + ".html";
+          frame.src = btnStandalone.href;
         }
 
         window.addEventListener("hashchange", () => load(parseHash()));
@@ -708,7 +712,7 @@
         // ----- Progress from the embedded animation -----
         window.addEventListener("message", (e) => {
           const d = e.data;
-          if (!d || d.source !== "asyncio-stepper") return;
+          if (current === "live" || !d || d.source !== "asyncio-stepper") return;
           if (e.source !== frame.contentWindow) return;
           progress = { current: d.current, total: d.total };
           renderProgress();
@@ -821,7 +825,7 @@
 
         // Shell-level shortcuts (when focus is outside the iframe).
         document.addEventListener("keydown", (e) => {
-          if (e.target.closest("input, textarea")) return;
+          if (current === "live" || e.target.closest("input, textarea")) return;
           if (e.key === "ArrowRight") {
             e.preventDefault();
             step();
