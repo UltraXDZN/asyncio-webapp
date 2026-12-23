@@ -31,14 +31,19 @@
       .sb-select { max-width:210px; min-width:0; }
       .sb-clock { font:12px var(--mono); color:var(--accent); margin-left:auto; white-space:nowrap; }
       .sb-documents { display:flex; align-items:stretch; width:100%; min-width:0; border-bottom:1px solid var(--line); margin-bottom:10px; }
-      #sb-tabs { display:flex; flex:1; min-width:0; overflow-x:auto; gap:3px; padding:2px 2px 0; }
+      #sb-tabs { display:flex; flex:0 1 auto; min-width:0; overflow-x:auto; gap:3px; padding:2px 2px 0; scrollbar-width:thin; }
       .sb-tab { display:flex; flex:none; align-items:center; border-bottom:2px solid transparent; }
       .sb-tab.active { background:var(--selected); border-bottom-color:var(--accent); }
       .sb-tab button { border:0; background:transparent; color:var(--secondary); min-height:38px; padding:8px 10px; cursor:pointer; font:12px var(--mono); white-space:nowrap; }
       .sb-tab.active button { color:var(--text); }
       .sb-tab .sb-tab-close { padding:8px; font:18px var(--sans); }
       .sb-tab-close:hover { background:var(--surface); }
-      #sb-new { flex:none; align-self:center; margin-left:6px; }
+      #sb-new {
+        display:inline-flex; align-items:center; gap:6px; flex:none; align-self:center;
+        margin-left:4px; padding-inline:10px; white-space:nowrap; color:var(--secondary);
+        background:transparent; border-color:transparent;
+      }
+      #sb-new:is(:hover, :focus-visible) { background:var(--surface); color:var(--text); }
       .sb-settings { position:relative; }
       .sb-settings summary { list-style:none; user-select:none; }
       .sb-settings summary::-webkit-details-marker { display:none; }
@@ -139,7 +144,10 @@
 
         <div class="sb-documents">
           <div id="sb-tabs" role="tablist" aria-label="Python programs"></div>
-          <button class="sb-btn" id="sb-new" type="button" aria-label="New Python program">+ New</button>
+          <button class="sb-btn" id="sb-new" type="button" title="New Python file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+            New file
+          </button>
         </div>
         <div id="sb-source" role="tabpanel">
           <div id="sb-monaco"></div>
