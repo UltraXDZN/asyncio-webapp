@@ -186,10 +186,11 @@ function mountEditor() {
       base: dark ? "vs-dark" : "vs", inherit: false,
       rules: [
         { token: "", foreground: foreground.slice(1), background: surface.slice(1) },
-        { token: "keyword", foreground: dark ? "ffffff" : "000000", fontStyle: "bold" },
-        { token: "string", foreground: dark ? "cccccc" : "444444", fontStyle: "italic" },
-        { token: "number", foreground: dark ? "dddddd" : "333333" },
-        { token: "comment", foreground: dark ? "adadad" : "595959", fontStyle: "italic" },
+        { token: "keyword", foreground: color("--py-keyword", foreground).slice(1), fontStyle: "bold" },
+        { token: "identifier", foreground: color("--py-call", foreground).slice(1) },
+        { token: "string", foreground: color("--py-string", foreground).slice(1) },
+        { token: "number", foreground: color("--py-number", foreground).slice(1) },
+        { token: "comment", foreground: color("--py-comment", foreground).slice(1), fontStyle: "italic" },
       ],
       colors: {
         "editor.selectionBackground": dark ? "#464646" : "#cccccc",
