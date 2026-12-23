@@ -172,7 +172,12 @@ function createStepper() {
   output.open = true;
   output.hidden = true;
   // Static markup only. Printed values are assigned via textContent in notify().
-  output.innerHTML = '<summary>Output</summary><pre id="printed-lines" role="log" aria-label="Printed output" tabindex="0"></pre>';
+  output.innerHTML = `
+    <summary>
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="img/studio.svg#square-terminal"/></svg>
+      Output <span aria-hidden="true">stdout</span>
+    </summary>
+    <pre id="printed-lines" role="log" aria-label="Printed output" tabindex="0"></pre>`;
   const printed = output.querySelector('pre');
   document.querySelector('#code-output, #sb-output').after(output);
   output.ontoggle = () => { if (output.open) printed.scrollTop = printed.scrollHeight; };
