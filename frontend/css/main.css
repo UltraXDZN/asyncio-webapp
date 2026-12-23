@@ -1,12 +1,20 @@
 body { margin: 0; font: 1rem/1.4 var(--sans); color: var(--text); background: var(--canvas); }
 h1, h2, h3, h4, h5, h6, pre { margin: 0; }
 code { font: var(--code-size, .8125rem)/1.7 var(--mono); }
-[data-python="keyword"] { color: var(--accent); font-weight:700; }
-[data-python="call"] { color: light-dark(#222, #eee); font-weight:600; }
-[data-python="module"] { color: light-dark(#444, #ccc); }
-[data-python="string"] { color: light-dark(#444, #ccc); font-style:italic; }
-[data-python="number"] { color: light-dark(#333, #ddd); }
-[data-python="comment"] { color: var(--secondary); font-style:italic; }
+:root {
+  --py-keyword:#d5a5ff; --py-call:#88caff; --py-module:#68ded2;
+  --py-string:#a4df92; --py-number:#ffba80; --py-comment:#abb9ca;
+}
+:root[data-theme="light"] {
+  --py-keyword:#702598; --py-call:#074f9b; --py-module:#00605d;
+  --py-string:#226526; --py-number:#964300; --py-comment:#475b73;
+}
+[data-python="keyword"] { color:var(--py-keyword); font-weight:700; }
+[data-python="call"] { color:var(--py-call); font-weight:600; }
+[data-python="module"] { color:var(--py-module); }
+[data-python="string"] { color:var(--py-string); }
+[data-python="number"] { color:var(--py-number); }
+[data-python="comment"] { color:var(--py-comment); font-style:italic; }
 .container { display: grid; grid-template-columns: minmax(220px, var(--python-grow, 1.5fr)) 9px minmax(160px, var(--loop-grow, 1fr)) 9px minmax(160px, var(--io-grow, 1fr)); height: 100dvh; min-height: 360px; padding: 12px; box-sizing: border-box; background: var(--canvas); }
 .column { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 16px; overflow: auto; align-items: stretch; background: var(--panel); border: 1px solid var(--line); border-radius: 15px; scrollbar-width: thin; }
 .column > h2 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; min-height:30px; font-size:1rem; font-weight:650; letter-spacing:-.015em; }
