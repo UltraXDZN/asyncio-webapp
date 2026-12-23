@@ -22,9 +22,6 @@ function configure() {
     input.parentElement.hidden = hide;
   }
 }
-scenario.onchange = configure;
-configure();
-
 let socket, deadline, timer, config;
 let events = [];
 let position = 0;
@@ -67,8 +64,16 @@ function renderTraffic(prefix, visible) {
 function renderSync(prefix, {tasks, owners, waiting, signal}, name) {
   const figure = $('network');
   const isNetwork = network(name);
+  const current = prefix.at(-1);
   figure.hidden = false;
   figure.dataset.scenario = name;
+  figure.dataset.direction = ['request', 'response'].includes(current?.kind) ? current.kind : '';
+  $('current-action').textContent = current ? explainEvent(current) : events.length
+    ? 'Press Step to see which task starts first.'
+    : 'Waiting for the first task to start.';
+  $('traffic-routes').setAttribute('display', isNetwork ? 'inline' : 'none');
+  $('route-key').hidden = !isNetwork;
+  $('sync-explanation').hidden = isNetwork && name !== 'semaphore';
   $('server').setAttribute('display', isNetwork ? 'inline' : 'none');
   $('sync-object').setAttribute('display', isNetwork ? 'none' : 'inline');
   $('sync-lock').setAttribute('display', name === 'event' ? 'none' : 'inline');
@@ -80,6 +85,7 @@ function renderSync(prefix, {tasks, owners, waiting, signal}, name) {
   svg.setAttribute('viewBox', isNetwork ? '0 0 480 156' : '0 -24 480 180');
   $('target-label').textContent = isNetwork ? 'Local server' : name === 'event' ? 'Event flag' : name === 'condition' ? 'Condition' : 'Shared lock';
   if (isNetwork) {
+    if (name === 'semaphore') $('sync-explanation').textContent = `Permit holders: ${owners.join(', ') || 'none'}. Each request must acquire a permit before sending; releasing it lets another task proceed. Queued or waiting: ${waiting.join(', ') || 'none'}.`;
     svg.setAttribute('aria-label', 'Python client on the left, local HTTP server on the right. Requests travel right and responses travel left.');
     return;
   }
@@ -89,6 +95,10 @@ function renderSync(prefix, {tasks, owners, waiting, signal}, name) {
   const counter = prefix.filter(e => e.kind === 'running' && e.detail.startsWith('Write counter')).at(-1)?.detail.match(/counter = (\d+)/)?.[1] ?? '0';
   const state = name === 'event' ? `Flag ${raised ? 'set · waiters may pass' : 'clear · waiters block'}` : `Owner: ${owners.join(', ') || 'none'}${name === 'lock' ? ` · Counter: ${counter}` : ` · ready = ${signal.includes('ready = True') ? 'True' : 'False'}`}`;
   const caption = `${state} · Waiting: ${waiting.length}`;
+  const waiters = waiting.join(', ') || 'none';
+  $('sync-explanation').textContent = name === 'event'
+    ? `An event has no owner. ${raised ? 'The flag is set, so tasks may pass wait().' : 'The flag is clear, so tasks reaching wait() pause until it is set.'} Queued or waiting: ${waiters}.`
+    : `${owners.length ? `${owners.join(', ')} holds the lock; other tasks cannot enter yet.` : 'No task holds the lock; a task may acquire it.'} ${name === 'condition' ? 'A task waiting for ready releases the lock. A notification wakes it, but it must reacquire the lock and check ready before continuing.' : 'A waiting task pauses until it can acquire the lock; only the owner may update the counter.'} Queued or waiting: ${waiters}. Solid task tiles mark owners; dashed tiles mark queued or waiting tasks.`;
   $('traffic').textContent = caption;
   svg.setAttribute('aria-label', `${$('target-label').textContent}. ${caption}. Stacked plates lift only while the resource is held or the event is set.`);
   const root = $('sync-waiters');
@@ -107,7 +117,7 @@ function renderSync(prefix, {tasks, owners, waiting, signal}, name) {
     }
     tile.dataset.state = owners.includes(task) ? 'owner' : event.kind;
     tile.style.transform = `translate(${192 + index % 3 * 40}px, ${10 + Math.floor(index / 3) * 36}px)`;
-    tile.setAttribute('aria-label', `${task}: ${event.kind}`);
+    tile.setAttribute('aria-label', `${task}: ${owners.includes(task) ? 'owns the lock' : event.kind}`);
     index++;
   }
 }
@@ -138,7 +148,7 @@ function explainEvent(event) {
     completed: 'finishes successfully', failed: 'cannot finish', cancelled: 'stops after cancellation',
     signal: 'changes the synchronization state'
   }[kind];
-  return `${task} ${action}: ${detail.replace(/[.!]+$/, '')}.`;
+  return `${task} ${action || kind}: ${detail.replace(/[.!]+$/, '')}.`;
 }
 
 function render(manual = false) {
@@ -298,4 +308,6 @@ form.onsubmit = e => {
     if (socket === ws) finish('Connection lost. Check the Python service and try again.', true);
   };
 };
+scenario.onchange = configure;
+configure();
 render();
