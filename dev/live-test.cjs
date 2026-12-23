@@ -40,8 +40,16 @@ async function run() {
         if (mode === 'retry') assert.ok(kinds.includes('retry') && kinds.includes('backoff'));
         const state = () => frame.locator('#tasks').innerText();
         const end = await state();
+        const log = frame.locator('#log');
+        const current = log.locator('li:first-child[aria-current="step"]');
+        const rows = await log.locator('li').allTextContents();
+        assert.ok(rows.every((row, i) => !i || parseInt(row.slice(1)) < parseInt(rows[i - 1].slice(1))));
+        await log.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        assert.ok(await current.evaluate(el => Math.abs(el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top) < 2));
         await page.locator('#btn-back').click();
+        assert.equal(await current.textContent(), rows[1]);
         await page.locator('#btn-step').click();
+        assert.equal(await current.textContent(), rows[0]);
         assert.equal(await state(), end);
       }
       assert.equal(sent.length, before + 1, 'Expected exactly one submission including replay');

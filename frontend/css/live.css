@@ -27,7 +27,7 @@ article { border-radius: 10px; padding: 12px; background: var(--canvas); border:
 article p { margin: 4px 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   #tasks article { animation: rise .16s var(--ease-out); transition: color .14s; }
-  #log li:last-child { animation: reveal .12s ease-out; }
+  #log li:first-child { animation: reveal .12s ease-out; }
 }
 .trace-start { display: none; }
 section:has(#seek[max="0"]) > :not(h1, .trace-start, #network) { display: none; }
@@ -84,7 +84,7 @@ form:has(#cancel:not([hidden])) + section .trace-start { display: none; }
 section:focus-within { outline: 2px solid var(--accent); outline-offset: -3px; }
 ol { max-height: 36vh; overflow: auto; list-style: none; }
 li { padding: 5px 8px; border-top: 1px solid var(--line); font: var(--code-size)/1.5 var(--mono); }
-li:last-child { background: var(--selected); }
+#log [aria-current="step"] { position: sticky; top: 0; z-index: 1; background: var(--selected); }
 [data-kind=queued], [data-kind=waiting], [data-kind=backoff], [data-kind=retry] { color: var(--secondary); border-style: dashed; border-width: 1px; border-color: var(--line); }
 [data-kind=completed], [data-kind=signal] { color: var(--accent); font-weight: 600; }
 [data-kind=failed], [data-kind=timeout], [data-kind=cancelled], #status.error { color: var(--accent); font-weight: 700; border: 1px solid var(--secondary); border-radius: 8px; padding: 8px 10px; }
