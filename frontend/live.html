@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Python — AsyncIO Animations</title>
+  <link rel="stylesheet" href="css/live.css">
+  <script defer src="config.js"></script>
+  <script defer type="module" src="js/live.js"></script>
+</head>
+<body>
+<main>
+  <form id="settings">
+    <fieldset>
+      <legend>Live Python</legend>
+      <label>Scenario
+        <select name="scenario">
+          <option value="http">HTTP requests</option>
+          <option value="semaphore">Semaphore</option>
+          <option value="lock">Lock</option>
+          <option value="event">Event</option>
+          <option value="condition">Condition</option>
+        </select>
+      </label>
+      <p id="hint"></p>
+      <div class="fields">
+        <label><span id="count-label">Requests</span><input type="number" name="requests" min="1" max="10" value="5" required></label>
+        <label>Latency (ms)<input type="number" name="latency_ms" min="0" max="2000" value="200" required></label>
+        <label>Concurrency<input type="number" name="concurrency" min="1" max="5" value="3" required></label>
+        <label>Timeout (ms)<input type="number" name="timeout_ms" min="1" max="5000" value="1000" required></label>
+        <label>Retries<input type="number" name="retries" min="0" max="3" value="0" required></label>
+        <label>Backoff (ms)<input type="number" name="backoff_ms" min="0" max="1000" value="100" required></label>
+        <label>Initial failures<input type="number" name="fail_times" min="0" max="4" value="0" required></label>
+      </div>
+      <button id="run">Run live</button>
+    </fieldset>
+    <button type="button" id="cancel" hidden>Cancel run</button>
+    <p role="status" id="status">Ready to connect.</p>
+    <a target="_top" href="index.html#/sandbox">Use the offline sandbox</a>
+  </form>
+  <section>
+    <h1 id="title">Execution trace</h1>
+    <nav aria-label="Recorded events">
+      <button id="back">Back</button><button id="forward">Forward</button>
+      <button id="play">Replay</button><output id="position"></output>
+    </nav>
+    <input id="seek" type="range" min="0" max="0" value="0" aria-label="Event position">
+    <p id="resources">Run a scenario to see tasks here. Replay uses recorded events only.</p>
+    <div id="tasks"></div>
+    <h2>Event log</h2>
+    <ol id="log" tabindex="0" aria-label="Events in arrival order"></ol>
+  </section>
+</main>
+</body>
+</html>

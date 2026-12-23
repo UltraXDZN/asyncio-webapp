@@ -6,7 +6,7 @@ const path = require('node:path');
 // The host app declares type:module, but this artifact intentionally supports
 // classic browser scripts and CommonJS. Compile ONLY this file as CommonJS;
 // leave the application's package metadata and all other loaders untouched.
-const enginePath = require.resolve('../js/sandbox-engine.js');
+const enginePath = require.resolve('../frontend/js/sandbox-engine.js');
 const jsLoader = require.extensions['.js'];
 let engine;
 try {
@@ -234,7 +234,7 @@ test('Task and resource cards are counted and uniquely named', () => {
 test('CommonJS and browser exports; no leaked globals or DOM/timer dependencies', () => {
   const context = { window: {} };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/sandbox-engine.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../frontend/js/sandbox-engine.js'), 'utf8'), context);
   assert.deepEqual(Object.keys(context).sort(), ['window']);
   assert.deepEqual(Object.keys(context.window.SandboxEngine).sort(), ['parse', 'simulate']);
   const api = context.window.SandboxEngine;
