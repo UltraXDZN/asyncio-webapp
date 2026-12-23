@@ -65,10 +65,16 @@
             <button class="next-btn" id="btn-done-next">Next example</button>
           </div>
         </div>
-        <details id="step-info" hidden>
-          <summary><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#square-terminal"/></svg>Step info</summary>
-          <p id="step-note" role="status" aria-atomic="true"></p>
-        </details>
+        <div class="step-panels">
+          <details id="step-info" hidden>
+            <summary><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#square-terminal"/></svg>Step info</summary>
+            <p id="step-note" role="status" aria-atomic="true"></p>
+          </details>
+          <details id="step-output" open hidden>
+            <summary>Output</summary>
+            <pre id="printed-lines" role="log" aria-label="Printed output" tabindex="0"></pre>
+          </details>
+        </div>
         <div class="transport" role="group" aria-label="Playback">
           <div class="progress-wrap">
             <span class="step-count" id="step-count">Step 0 / –</span>
@@ -294,6 +300,7 @@
           view.progress.total = d.total;
           view.progress.busy = !!d.busy;
           view.progress.note = d.note;
+          view.progress.output = d.output;
           if (view.frame !== frame) return;
           if (current === "live" && d.manual) stopAutoplay();
           renderProgress();
@@ -320,6 +327,14 @@
           const note = document.getElementById('step-note');
           const sentence = progress.note || 'Press Step or Play to begin.';
           if (note.textContent !== sentence) note.textContent = sentence;
+          const output = document.getElementById('step-output');
+          const lines = document.getElementById('printed-lines');
+          output.hidden = !t || !progress.output?.length;
+          const text = output.hidden ? '' : progress.output.join('\n');
+          if (lines.textContent !== text) {
+            lines.textContent = text;
+            if (output.open) lines.scrollTop = lines.scrollHeight;
+          }
           btnPlay.disabled = btnRestart.disabled = live && !!progress.busy;
           if (editing) stopAutoplay();
           stepCount.textContent =
