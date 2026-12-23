@@ -53,9 +53,7 @@
           </div>
           <button class="ctrl-btn" id="commands" title="Search commands (Ctrl+K)" aria-label="Search commands"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#search"/></svg><span>Find a lesson or command</span><kbd>Ctrl K</kbd></button>
           <button type="button" class="ctrl-btn" id="preferences" aria-label="Settings" title="Settings"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#settings-2"/></svg></button>
-          <a class="ctrl-btn icon-btn" id="btn-standalone" href="example_1.html" target="_blank" rel="noopener noreferrer" title="Open this example standalone" aria-label="Open standalone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
-            </a>
+
           <button type="button" class="ctrl-btn" id="fullscreen" aria-label="Full screen" title="Full screen"><svg class="glyph" aria-hidden="true"><use href="img/studio.svg#maximize"/></svg></button>
         </header>
         <div class="frame-wrap">
@@ -160,7 +158,6 @@
         const btnRestart = document.getElementById("btn-restart");
         const btnPrev = document.getElementById("btn-prev");
         const btnNext = document.getElementById("btn-next");
-        const btnStandalone = document.getElementById("btn-standalone");
         const doneBanner = document.getElementById("done-banner");
         const btnDoneNext = document.getElementById("btn-done-next");
 
@@ -247,7 +244,6 @@
           npLabel.textContent = live ? "Scenarios" : isSandbox ? "Offline" : "Lesson " + ex.n;
           npTitle.textContent = live ? "Live Python" : isSandbox ? "Playground" : ex.title;
           document.title = npTitle.textContent + " · AsyncIO Studio";
-          btnStandalone.href = viewUrl(n);
           frame.title = "AsyncIO — " + npTitle.textContent;
           for (const [num, btn] of buttons) {
             btn.classList.toggle("active", num === n);
@@ -260,7 +256,7 @@
           btnPrev.disabled = isSandbox || n === 1;
           btnNext.disabled = !isSandbox && n === EXAMPLES.length;
           if (!cached) {
-            frame.src = btnStandalone.href;
+            frame.src = viewUrl(n);
             if (!frame.isConnected) document.querySelector(".frame-wrap").prepend(frame);
           }
           if (ex && n < EXAMPLES.length) {
@@ -392,7 +388,7 @@
               frame.contentDocument.getElementById("sb-run").click();
             } else frame.contentWindow.location.reload();
           } catch (_) {
-            frame.src = btnStandalone.href;
+            frame.src = viewUrl(current);
           }
         }
 
