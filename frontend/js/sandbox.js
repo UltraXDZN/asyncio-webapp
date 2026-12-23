@@ -214,7 +214,7 @@ asyncio.run(main())`,
 
   document.addEventListener("keydown", (e) => {
     if (!playbackMode) return;
-    if (e.target.closest("button, select, textarea, input, [role=tab], .monaco-editor")) return;
+    if (e.target.closest("button, select, textarea, input, [role=tab], .monaco-editor, [data-workspace-ui]")) return;
     if (e.isTrusted && ['ArrowRight', 'ArrowLeft'].includes(e.key)) pauseForStep();
     if (e.code === 'Space') {
       e.preventDefault();
