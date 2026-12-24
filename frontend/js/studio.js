@@ -148,20 +148,25 @@
       if (badge.textContent !== label) badge.textContent = label;
     }
     $('server-detail').textContent = detail;
-    start.disabled = state !== 'error';
+    start.disabled = state !== 'error' && state !== 'unknown';
   }
   let pendingCheck;
+  // A run lasts at most 60 seconds. Don't let a blocked probe contradict it.
+  let liveUntil = 0;
+  function unknown() {
+    report('unknown', 'Status unknown', 'Could not verify the server. Try running a Live Python example.');
+  }
   function online() {
     pendingCheck?.abort();
     report('online', 'Online', api);
   }
-  async function checkServer(afterStart = false) {
-    if (check.disabled || (document.hidden && !afterStart)) return;
+  async function checkServer({ afterStart = false, background = false } = {}) {
+    if (check.disabled || (document.hidden && !afterStart) || (background && Date.now() < liveUntil)) return;
     check.disabled = true;
     start.disabled = true;
     pendingCheck = new AbortController();
     const { signal } = pendingCheck;
-    if ($('server-info').querySelector('.health').dataset.state !== 'online') {
+    if (!background && $('server-info').querySelector('.health').dataset.state !== 'online') {
       report('pending', 'Connecting…', `Checking ${api}…`);
     }
     try {
@@ -171,18 +176,18 @@
             cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
           });
           const healthy = response.ok && (await response.json()).status === 'ok';
-          if (signal.aborted) return;
+          if (signal.aborted || Date.now() < liveUntil) return;
           if (healthy) return online();
           if (attempt) return report('error', 'Unhealthy', `${api} · HTTP ${response.status}`);
         } catch {
-          if (signal.aborted) return;
+          if (signal.aborted || Date.now() < liveUntil) return;
           if (attempt) {
-            if (afterStart) report('blocked', 'Unreachable', `Python is running, but this page cannot connect. Check allowed origins for ${location.origin}.`);
-            else report('error', 'Unreachable', `Cannot reach ${api} from this page.`);
+            if (afterStart) report('blocked', 'Status unknown', `Python started, but the browser could not verify it. Check allowed origins for ${location.origin}.`);
+            else unknown();
             return;
           }
         }
-        report('pending', 'Connecting…', `Retrying ${api}…`);
+        if (!background) report('pending', 'Connecting…', `Retrying ${api}…`);
         await new Promise(resolve => setTimeout(resolve, 1500));
         if (signal.aborted) return;
       }
@@ -194,7 +199,15 @@
   if (api) {
     window.addEventListener('message', event => {
       if (event.origin !== location.origin || event.source !== $('stage-frame')?.contentWindow) return;
-      if (event.data?.source === 'asyncio-live' && event.data.type === 'connected') online();
+      if (event.data?.source !== 'asyncio-live') return;
+      if (event.data.type === 'connected' || event.data.type === 'complete') {
+        liveUntil = Date.now() + 60000;
+        online();
+      } else if (event.data.type === 'failed') {
+        liveUntil = 0;
+        unknown();
+        checkServer({ background: true });
+      }
     });
     start.onclick = async () => {
       check.disabled = true;
@@ -210,11 +223,12 @@
       } finally {
         check.disabled = false;
       }
-      await checkServer(true);
+      await checkServer({ afterStart: true });
     };
     check.onclick = () => checkServer();
-    document.addEventListener('visibilitychange', () => checkServer());
-    setInterval(checkServer, 30000);
+    const refresh = () => checkServer({ background: true });
+    document.addEventListener('visibilitychange', refresh);
+    setInterval(refresh, 30000);
     checkServer();
   } else {
     check.hidden = true;

@@ -56,6 +56,20 @@ async function run() {
       assert.equal(sent.at(-1).scenario, scenario);
       console.log('PASS', mode);
     }
+    // Browser privacy tools can block HTTP probes while allowing live runs.
+    await page.route('**/health', route => route.abort('blockedbyclient'));
+    await page.reload();
+    const badges = page.locator('.health');
+    await page.waitForFunction(() => document.querySelector('.health').textContent === 'Status unknown');
+    assert.deepEqual(await badges.allTextContents(), ['Status unknown', 'Status unknown']);
+    await field('scenario').selectOption('lock');
+    await frame.locator('#run').click();
+    await frame.getByText('Recording complete. Replay runs locally.').waitFor();
+    await page.waitForFunction(() => document.querySelector('.health').textContent === 'Online');
+    await page.locator('#check-server').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('check-server').disabled);
+    assert.deepEqual(await badges.allTextContents(), ['Online', 'Online']);
+    console.log('PASS blocked health check with working Live Python');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
