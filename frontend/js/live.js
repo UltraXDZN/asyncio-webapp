@@ -286,6 +286,7 @@ form.onsubmit = e => {
   deadline = setTimeout(() => finish('Connection timed out.', true), 60000);
   ws.onopen = () => {
     if (socket !== ws) return;
+    if (embedded) window.parent.postMessage({ source: 'asyncio-live', type: 'connected' }, location.origin);
     status('Recording live events…');
     ws.send(JSON.stringify(config));
   };
