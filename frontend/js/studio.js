@@ -150,28 +150,52 @@
     $('server-detail').textContent = detail;
     start.disabled = state !== 'error';
   }
+  let pendingCheck;
+  function online() {
+    pendingCheck?.abort();
+    report('online', 'Online', api);
+  }
   async function checkServer(afterStart = false) {
     if (check.disabled || (document.hidden && !afterStart)) return;
     check.disabled = true;
     start.disabled = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
+    pendingCheck = new AbortController();
+    const { signal } = pendingCheck;
+    if ($('server-info').querySelector('.health').dataset.state !== 'online') {
+      report('pending', 'Connecting…', `Checking ${api}…`);
+    }
     try {
-      const response = await fetch(`${api}/health`, { cache: 'no-store', signal: controller.signal });
-      if (response.ok && (await response.json()).status === 'ok') {
-        report('online', 'Online', api);
-      } else {
-        report('error', 'Unhealthy', `${api} · HTTP ${response.status}`);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await fetch(`${api}/health`, {
+            cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+          });
+          const healthy = response.ok && (await response.json()).status === 'ok';
+          if (signal.aborted) return;
+          if (healthy) return online();
+          if (attempt) return report('error', 'Unhealthy', `${api} · HTTP ${response.status}`);
+        } catch {
+          if (signal.aborted) return;
+          if (attempt) {
+            if (afterStart) report('blocked', 'Unreachable', `Python is running, but this page cannot connect. Check allowed origins for ${location.origin}.`);
+            else report('error', 'Unreachable', `Cannot reach ${api} from this page.`);
+            return;
+          }
+        }
+        report('pending', 'Connecting…', `Retrying ${api}…`);
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (signal.aborted) return;
       }
-    } catch {
-      if (afterStart) report('blocked', 'Unreachable', `Python is running, but this page cannot connect. Check allowed origins for ${location.origin}.`);
-      else report('error', 'Unreachable', `Cannot reach ${api} from this page.`);
     } finally {
-      clearTimeout(timeout);
+      pendingCheck = null;
       check.disabled = false;
     }
   }
   if (api) {
+    window.addEventListener('message', event => {
+      if (event.origin !== location.origin || event.source !== $('stage-frame')?.contentWindow) return;
+      if (event.data?.source === 'asyncio-live' && event.data.type === 'connected') online();
+    });
     start.onclick = async () => {
       check.disabled = true;
       report('pending', 'Starting…', 'Waiting for Live Python…');
