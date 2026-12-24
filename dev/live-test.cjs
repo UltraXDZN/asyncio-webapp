@@ -57,9 +57,22 @@ async function run() {
       console.log('PASS', mode);
     }
     // Browser privacy tools can block HTTP probes while allowing live runs.
-    await page.route('**/health', route => route.abort('blockedbyclient'));
+    let httpChecks = 0;
+    await page.route('**/health', route => {
+      httpChecks++;
+      return route.abort('blockedbyclient');
+    });
+    const sockets = [];
+    page.on('websocket', ws => sockets.push(new URL(ws.url()).pathname));
     await page.reload();
     const badges = page.locator('.health');
+    await page.waitForFunction(() => document.querySelector('.health').textContent === 'Online');
+    assert.deepEqual(await badges.allTextContents(), ['Online', 'Online']);
+    assert.deepEqual(sockets, ['/ws/status']);
+    assert.equal(httpChecks, 0);
+    console.log('PASS automatic WebSocket status before running Python');
+    await page.routeWebSocket('**/ws/status', ws => ws.close());
+    await page.reload();
     await page.waitForFunction(() => document.querySelector('.health').textContent === 'Status unknown');
     assert.deepEqual(await badges.allTextContents(), ['Status unknown', 'Status unknown']);
     await field('scenario').selectOption('lock');

@@ -1,3 +1,5 @@
+import { socketUrl } from './trace.js';
+
 (() => {
   const $ = id => document.getElementById(id);
   const stage = document.querySelector('.frame-wrap');
@@ -160,6 +162,26 @@
     pendingCheck?.abort();
     report('online', 'Online', api);
   }
+  function probeServer(signal) {
+    return new Promise(resolve => {
+      const ws = new WebSocket(socketUrl(api, location, 'status'));
+      const stop = () => finish(false);
+      const timeout = setTimeout(stop, 30000);
+      function finish(healthy) {
+        clearTimeout(timeout);
+        signal.removeEventListener('abort', stop);
+        ws.onmessage = ws.onerror = ws.onclose = null;
+        ws.close();
+        resolve(healthy);
+      }
+      signal.addEventListener('abort', stop, { once: true });
+      ws.onerror = ws.onclose = stop;
+      ws.onmessage = ({ data }) => {
+        try { finish(JSON.parse(data)?.status === 'ok'); }
+        catch { stop(); }
+      };
+    });
+  }
   async function checkServer({ afterStart = false, background = false } = {}) {
     if (check.disabled || (document.hidden && !afterStart) || (background && Date.now() < liveUntil)) return;
     check.disabled = true;
@@ -171,21 +193,13 @@
     }
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const response = await fetch(`${api}/health`, {
-            cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-          });
-          const healthy = response.ok && (await response.json()).status === 'ok';
-          if (signal.aborted || Date.now() < liveUntil) return;
-          if (healthy) return online();
-          if (attempt) return report('error', 'Unhealthy', `${api} · HTTP ${response.status}`);
-        } catch {
-          if (signal.aborted || Date.now() < liveUntil) return;
-          if (attempt) {
-            if (afterStart) report('blocked', 'Status unknown', `Python started, but the browser could not verify it. Check allowed origins for ${location.origin}.`);
-            else unknown();
-            return;
-          }
+        const healthy = await probeServer(signal).catch(() => false);
+        if (signal.aborted || Date.now() < liveUntil) return;
+        if (healthy) return online();
+        if (attempt) {
+          if (afterStart) report('blocked', 'Status unknown', `Python started, but the browser could not verify it. Check allowed origins for ${location.origin}.`);
+          else unknown();
+          return;
         }
         if (!background) report('pending', 'Connecting…', `Retrying ${api}…`);
         await new Promise(resolve => setTimeout(resolve, 1500));
