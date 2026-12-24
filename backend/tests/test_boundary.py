@@ -50,6 +50,13 @@ class BoundaryTests(unittest.TestCase):
         headers['Access-Control-Request-Method'] = 'GET'
         self.assertEqual(self.client.options('/health', headers=headers).status_code, 200)
 
+    def test_status_socket_needs_no_run_slot(self):
+        with patch.object(main, 'slots', BoundedSemaphore(0)):
+            with self.client.websocket_connect('/ws/status', headers={'Origin': self.origin}) as ws:
+                self.assertEqual(ws.receive_json(), {'status': 'ok'})
+                self.assertEqual(ws.receive()['type'], 'websocket.close')
+        self.runner.assert_not_awaited()
+
     def test_denied_origins(self):
         for origin in ('null', self.origin + '.invalid', self.origin + '/'):
             headers = {'Origin': origin}
@@ -58,10 +65,11 @@ class BoundaryTests(unittest.TestCase):
             self.assertNotIn('access-control-allow-origin', response.headers)
             self.assertEqual(self.client.options('/health', headers=headers).status_code, 403)
         for headers in ({}, {'Origin': 'null'}, {'Origin': self.origin + '.invalid'}):
-            with self.assertRaises(WebSocketDisconnect) as denied:
-                with self.client.websocket_connect('/ws/run', headers=headers):
-                    self.fail('unexpected handshake')
-            self.assertEqual(denied.exception.code, 1008)
+            for path in ('/ws/run', '/ws/status'):
+                with self.assertRaises(WebSocketDisconnect) as denied:
+                    with self.client.websocket_connect(path, headers=headers):
+                        self.fail('unexpected handshake')
+                self.assertEqual(denied.exception.code, 1008)
         self.runner.assert_not_awaited()
 
     def test_defaults_and_separate_runs(self):

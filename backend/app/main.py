@@ -116,13 +116,30 @@ async def execute(ws: WebSocket):
         await error(ws, 'Run failed.')
 
 
-@app.websocket('/ws/run')
-async def run(ws: WebSocket):
+async def accept_origin(ws: WebSocket) -> bool:
     origins = ws.headers.getlist('origin')
     if len(origins) != 1 or origins[0] not in ORIGINS:
         await ws.close(code=1008)
-        return
+        return False
     await ws.accept()
+    return True
+
+
+@app.websocket('/ws/status')
+async def status(ws: WebSocket):
+    if not await accept_origin(ws):
+        return
+    try:
+        await ws.send_json({'status': 'ok'})
+        await ws.close()
+    except WebSocketDisconnect:
+        return
+
+
+@app.websocket('/ws/run')
+async def run(ws: WebSocket):
+    if not await accept_origin(ws):
+        return
     try:
         if not slots.acquire(blocking=False):
             return await error(ws, 'Server busy. Try again later.')

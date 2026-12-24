@@ -1,6 +1,6 @@
 const local = host => ['localhost', '127.0.0.1', '[::1]'].includes(host);
 
-export function socketUrl(base, page) {
+export function socketUrl(base, page, endpoint = 'run') {
   const development = local(page.hostname) && page.protocol === 'http:';
   const url = new URL(base || (development ? 'http://localhost:8000' : ''));
   const secure = url.protocol === 'https:';
@@ -9,7 +9,7 @@ export function socketUrl(base, page) {
     throw new Error('Invalid API URL');
   }
   url.protocol = secure ? 'wss:' : 'ws:';
-  url.pathname = url.pathname.replace(/\/+$/, '') + '/ws/run';
+  url.pathname = url.pathname.replace(/\/+$/, '') + `/ws/${endpoint}`;
   return url.href;
 }
 
