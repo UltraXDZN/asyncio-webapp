@@ -239,8 +239,13 @@ function status(message, error = false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
 }
+function notifyStudio(type) {
+  if (embedded) window.parent.postMessage({ source: 'asyncio-live', type }, location.origin);
+}
 function finish(message, error = false, complete = false) {
   clearTimeout(deadline);
+  if (error) notifyStudio('failed');
+  else if (complete) notifyStudio('complete');
   const previous = socket;
   socket = null;
   previous?.close();
@@ -286,7 +291,7 @@ form.onsubmit = e => {
   deadline = setTimeout(() => finish('Connection timed out.', true), 60000);
   ws.onopen = () => {
     if (socket !== ws) return;
-    if (embedded) window.parent.postMessage({ source: 'asyncio-live', type: 'connected' }, location.origin);
+    notifyStudio('connected');
     status('Recording live events…');
     ws.send(JSON.stringify(config));
   };
